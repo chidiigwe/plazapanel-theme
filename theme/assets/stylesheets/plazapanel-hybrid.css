@@ -236,3 +236,210 @@
 
 /* Logged out: no sidebar in the DOM, so nothing is offset. */
 #pp-mobile-overlay { display: none; }
+
+/* ==========================================================================
+ * PlazaPanel 2.0 — Hybrid layout v2
+ * Main menu (nav_top) moved OUT of the left sidebar into the TOP BAR.
+ * Sidebar now holds ONLY the submenus (nav_left, #sidebar) + a collapsed
+ * Latest News section. The #topnav-container node itself is moved by
+ * plazapanel-hybrid.js v2 between #pp-topnav-desktop-slot (top bar,
+ * >=992px) and #pp-topnav-mobile-slot (sidebar drawer, <=991px).
+ * ISPConfig fills #topnav-container / #sidebar by ID via AJAX, so moving
+ * the container node is safe: links, data-capp and data-load-content hooks
+ * are unchanged. No core ISPConfig file is modified.
+ * ========================================================================== */
+
+/* ---------- Top bar: logo + main menu + search/user/logout (desktop) ---------- */
+@media (min-width: 992px) {
+  /* The top bar is a flex row now: left (logo/toggles), centre (main menu),
+     right (search / account / logout). */
+  #inner-wrapper > .clear.pp-topbar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    padding: 6px 24px !important;
+  }
+  .pp-topbar-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex-shrink: 0 !important;
+    float: none !important;
+  }
+  /* Logo moved from the dark sidebar to the light top bar: show it again
+     (v1 hid .left #logo) and restyle for a white bar. */
+  #inner-wrapper:has(#pp-sidebar) .pp-topbar-left #logo {
+    display: block !important;
+    margin: 0 !important;
+  }
+  .pp-topbar-left #logo a {
+    color: #0f172a !important;
+    text-decoration: none !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+  .pp-topbar-left #logo .pp-mark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 8px;
+    background: #cc151c; color: #fff; font-weight: 800; margin-right: 2px;
+  }
+  .pp-topbar-left #logo .pp-word-panel { color: #2563eb !important; }
+
+  /* Main menu in the top bar: horizontal pills. */
+  #pp-topnav-desktop-slot {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+  #pp-topnav-desktop-slot::-webkit-scrollbar { display: none !important; }
+  #pp-topnav-desktop-slot #topnav-container {
+    position: static !important;
+    width: auto !important; max-width: none !important;
+    margin: 0 !important; padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important; border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  #pp-topnav-desktop-slot #main-navigation {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 0 !important; margin: 0 !important;
+  }
+  #pp-topnav-desktop-slot #main-navigation > a {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    min-height: 0 !important; height: auto !important;
+    padding: 8px 12px !important; margin: 0 !important;
+    border: 1px solid transparent !important; border-radius: 8px !important;
+    background: transparent !important;
+    color: #334155 !important;
+    font-size: 13px !important; font-weight: 600 !important;
+    text-align: left !important; text-decoration: none !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+  }
+  #pp-topnav-desktop-slot #main-navigation > a > div {
+    display: flex !important; align-items: center !important; gap: 8px !important;
+    padding: 0 !important; margin: 0 !important;
+  }
+  #pp-topnav-desktop-slot #main-navigation > a .icon,
+  #pp-topnav-desktop-slot #main-navigation > a i {
+    width: 18px !important; height: 18px !important;
+    font-size: 16px !important; line-height: 18px !important;
+    text-align: center !important; flex-shrink: 0;
+  }
+  #pp-topnav-desktop-slot #main-navigation > a .title {
+    font-size: 13px !important; line-height: 1.3 !important; padding: 0 !important;
+  }
+  #pp-topnav-desktop-slot #main-navigation > a:hover:not(.active) {
+    background: #eff6ff !important; color: #1d4ed8 !important;
+  }
+  #pp-topnav-desktop-slot #main-navigation > a.active {
+    background: var(--pp-hybrid-accent) !important; color: #fff !important;
+  }
+  /* Header actions on the right of the top bar. */
+  #inner-wrapper > .clear.pp-topbar #headerbar {
+    flex-shrink: 0 !important;
+    margin-left: auto !important;
+  }
+  /* Mobile slot is empty on desktop. */
+  #pp-topnav-mobile-slot { display: none !important; }
+
+  /* Sidebar is shorter now: submenus only. No brand block any more. */
+  #pp-sidebar .pp-sidebar-brand { display: none !important; }
+  #pp-sidebar #sidebar { padding-top: 14px !important; }
+
+  /* Latest News: collapsed by default. The toggle button is inserted by
+     hybrid.js v2 in front of the "Latest News" header; without JS the news
+     list simply shows as before (progressive enhancement). */
+  #pp-sidebar #sidebar.pp-news-present > header { display: none !important; }
+  #pp-sidebar #sidebar .pp-news-toggle {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    margin: 14px 0 4px !important; padding: 10px 12px !important;
+    border: 1px solid #334b6c !important; border-radius: 7px !important;
+    background: #253a58 !important; color: #a9cfff !important;
+    font-size: 11px !important; font-weight: 700 !important;
+    letter-spacing: .07em !important; text-transform: uppercase !important;
+    cursor: pointer !important; text-align: left !important;
+  }
+  #pp-sidebar #sidebar .pp-news-toggle:hover { background: #2f4768 !important; color: #fff !important; }
+  #pp-sidebar #sidebar .pp-news-toggle .pp-news-chevron {
+    font-size: 12px !important; transition: transform .2s ease;
+  }
+  #pp-sidebar #sidebar.pp-news-collapsed > ul:not(#sub-navigation) { display: none !important; }
+  #pp-sidebar #sidebar:not(.pp-news-collapsed) .pp-news-toggle .pp-news-chevron { transform: rotate(90deg); }
+}
+
+/* ---------- Mobile (<=991px): main menu back inside the drawer ---------- */
+@media (max-width: 991px) {
+  /* Top bar stays a flex row, but the desktop menu slot is empty/hidden. */
+  #inner-wrapper > .clear.pp-topbar {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px 12px !important;
+    padding: 8px 12px !important;
+  }
+  .pp-topbar-left { display: flex !important; align-items: center !important; gap: 8px !important; flex-shrink: 0 !important; float: none !important; }
+  #inner-wrapper:has(#pp-sidebar) .pp-topbar-left #logo { display: block !important; margin: 0 !important; }
+  .pp-topbar-left #logo a { color: #0f172a !important; text-decoration: none !important; font-size: 16px !important; font-weight: 700 !important; white-space: nowrap !important; }
+  .pp-topbar-left #logo .pp-mark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 7px;
+    background: #cc151c; color: #fff; font-weight: 800; margin-right: 2px;
+  }
+  .pp-topbar-left #logo .pp-word-panel { color: #2563eb !important; }
+  #pp-topnav-desktop-slot { display: none !important; }
+  #inner-wrapper > .clear.pp-topbar #headerbar { flex: 1 1 auto !important; min-width: 0 !important; margin-left: auto !important; }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-search { flex: 1 1 120px !important; min-width: 0 !important; }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-search input { min-width: 0 !important; }
+  .pp-header-username { display: none !important; }
+
+  /* Drawer: main menu (moved back into the sidebar by JS) on top,
+     submenus / news below it. Reuse the v1 vertical dark styling. */
+  #pp-topnav-mobile-slot { display: block !important; }
+  #pp-sidebar #topnav-container {
+    position: static !important;
+    width: auto !important; max-width: none !important;
+    margin: 0 !important; padding: 14px 12px 6px !important;
+    background: transparent !important; border: 0 !important;
+    box-shadow: none !important; overflow: visible !important;
+    flex-shrink: 0;
+  }
+  #pp-sidebar #topnav-container #main-navigation {
+    display: flex !important; flex-direction: column !important; gap: 4px !important;
+  }
+  #pp-sidebar #topnav-container #main-navigation > a {
+    display: flex !important; align-items: center !important; gap: 12px !important;
+    padding: 10px 12px !important; border-radius: 8px !important;
+    background: transparent !important; color: var(--pp-hybrid-text) !important;
+    font-size: 14px !important; text-align: left !important; text-decoration: none !important;
+  }
+  #pp-sidebar #topnav-container #main-navigation > a.active {
+    background: var(--pp-hybrid-accent) !important; color: #fff !important;
+  }
+  /* Latest News toggle in the drawer, same collapsed-by-default behaviour. */
+  #pp-sidebar #sidebar.pp-news-present > header { display: none !important; }
+  #pp-sidebar #sidebar .pp-news-toggle {
+    display: flex !important; align-items: center !important; justify-content: space-between !important;
+    width: 100% !important; margin: 14px 0 4px !important; padding: 10px 12px !important;
+    border: 1px solid #334b6c !important; border-radius: 7px !important;
+    background: #253a58 !important; color: #a9cfff !important;
+    font-size: 11px !important; font-weight: 700 !important;
+    letter-spacing: .07em !important; text-transform: uppercase !important;
+    cursor: pointer !important; text-align: left !important;
+  }
+  #pp-sidebar #sidebar.pp-news-collapsed > ul:not(#sub-navigation) { display: none !important; }
+  #pp-sidebar #sidebar:not(.pp-news-collapsed) .pp-news-toggle .pp-news-chevron { transform: rotate(90deg); }
+}

@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-navigation-polish.css?v=1.0.0" />
   <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-overrides.css?v=1.0.2" />
   <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-compact-nav.css?v=3" />
-  <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-hybrid.css?v=1.0.0" />
+  <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-hybrid.css?v=2.0.0" />
 </head>
 
 <body>
@@ -52,22 +52,27 @@
   <div id='container'>
     <div id='main-wrapper'>
       <div id='inner-wrapper'>
-        <tmpl_if name='logged_in' value='y'><aside id="pp-sidebar" aria-label="Main navigation">
-          <div class="pp-sidebar-brand">
-            <div id="logo" class="pp-brand"><a href="#" data-capp="dashboard" aria-label="PlazaPanel — Go to Dashboard" title="Go to Dashboard"><span class="pp-mark">P</span><span>Plaza<span class="pp-word-panel">Panel</span></span></a></div>
-          </div>
-          <div id='topnav-container'>
-          </div>
+        <tmpl_if name='logged_in' value='y'><aside id="pp-sidebar" aria-label="Sub navigation">
+          <!-- Main menu lives in the top bar on desktop (pp-topnav-desktop-slot).
+               On mobile the hybrid JS moves #topnav-container into this slot,
+               so the drawer still contains the main menu. -->
+          <div id="pp-topnav-mobile-slot"></div>
           <div id='sidebar' class='news-sidebar left'>
           </div>
         </aside></tmpl_if>
-        <div class='clear'>
-          <div class='left clear'>
+        <div class='clear pp-topbar'>
+          <div class='left clear pp-topbar-left'>
             <!-- off canvas menu button -->
             <button type="button" id="pp-mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="pp-sidebar">&#9776;</button>
             <!-- collapse sidebar (desktop) -->
             <button type="button" id="pp-sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">&#171;</button>
+            <!-- logo -->
+            <div id="logo" class="pp-brand"><a href="#" data-capp="dashboard" aria-label="PlazaPanel — Go to Dashboard" title="Go to Dashboard"><span class="pp-mark">P</span><span>Plaza<span class="pp-word-panel">Panel</span></span></a></div>
           </div>
+          <tmpl_if name='logged_in' value='y'><div id="pp-topnav-desktop-slot">
+            <div id='topnav-container'>
+            </div>
+          </div></tmpl_if>
           <div id='headerbar' class='clear'>
             <tmpl_if name="cpuser">
               <div class="pp-header-actions">
@@ -197,7 +202,7 @@
 	});
   //-->
   </script>
-  <script src="themes/<tmpl_var name='current_theme'>/assets/javascripts/plazapanel-hybrid.js?v=1.0.0"></script>
+  <script src="themes/<tmpl_var name='current_theme'>/assets/javascripts/plazapanel-hybrid.js?v=2.0.0"></script>
   <script src="themes/<tmpl_var name='current_theme'>/assets/javascripts/plazapanel-navigation-polish.js?v=1.0.0"></script>
 </body>
 
