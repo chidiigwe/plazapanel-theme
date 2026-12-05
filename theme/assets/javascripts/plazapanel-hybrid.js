@@ -162,3 +162,265 @@
     init();
   }
 })();
+
+/*
+ * PlazaPanel 2.2 — CWP/Sentora grouped icon-grid dashboard.
+ *
+ * The dashboard is dashlets: dashboard.htm renders leftcol/rightcol loops
+ * and the modules dashlet (dashboard/dashlets/templates/modules.htm) is a
+ * flat <ul class="modules"> of one <li> per module, each with an icon div,
+ * a title div and a "Go to" <a data-capp="..."> link. This file does NOT
+ * edit modules.htm or modules.php; it regroups the rendered list in the
+ * browser, as a JS enhancement. With JS off (or if grouping fails) the
+ * flat module grid still shows, styled by plazapanel-dashboard-cards.css.
+ *
+ * The dashboard loads via AJAX into #pageContent, so a MutationObserver on
+ * #pageContent re-groups every fresh render. Grouped grids are marked
+ * data-pp-grouped so a re-scan never re-groups them, and the whole <li>
+ * node is moved (never rebuilt), so its icon, title and data-capp / 
+ * data-load-content hooks survive untouched. The "Welcome ..." header and
+ * the System metrics dashlet (charts) are left exactly as they are.
+ *
+ * Sections (in order): websites, email, dns, fileman, system, account,
+ * more. A section is only created when it holds at least one module card,
+ * except "fileman" which holds quick links only and appears only when the
+ * sites module is present. Any module name not in the map falls into a
+ * final "More" section, so no card is ever lost or hidden.
+ *
+ * Quick links are real ISPConfig list pages taken from each module's
+ * lib/module.conf.php $items; they use data-load-content, which
+ * ISPConfig JS (ispconfig.js) already delegates at document level, so
+ * they load in place like any other ISPConfig link.
+ *
+ * Section collapse is persisted in localStorage as pp-dash-section-<key>
+ * ("1" = collapsed, "0" = expanded); sections are expanded by default.
+ *
+ * Known gap (not fixed here): the PlazaPanel File Manager page
+ * (sites/plazapanel_filemanager.php) is NOT registered in the current
+ * sites/lib/module.conf.php — it only exists in the backup
+ * module.conf.php.before-shell-filemanager-20261103. The quick link below
+ * still works as a direct page load, but the file manager has no sidebar
+ * menu entry until that registration gap is fixed.
+ */
+(function () {
+  "use strict";
+
+  var SECTION_ORDER = ["websites", "email", "dns", "fileman", "system", "account", "more"];
+
+  var SECTIONS = {
+    websites: {
+      title: "Websites & Domains", icon: "fa-globe", modules: ["sites"],
+      quick: [
+        { label: "Websites", url: "sites/web_vhost_domain_list.php", icon: "fa-globe" },
+        { label: "Databases", url: "sites/database_list.php", icon: "fa-database" },
+        { label: "Shell Users", url: "sites/shell_user_list.php", icon: "fa-terminal" },
+        { label: "Cron Jobs", url: "sites/cron_list.php", icon: "fa-clock-o" }
+      ]
+    },
+    email: {
+      title: "Email", icon: "fa-envelope", modules: ["mail"],
+      quick: [
+        { label: "Domains", url: "mail/mail_domain_list.php", icon: "fa-at" },
+        { label: "Mailboxes", url: "mail/mail_user_list.php", icon: "fa-inbox" },
+        { label: "Aliases", url: "mail/mail_alias_list.php", icon: "fa-share" },
+        { label: "Forwards", url: "mail/mail_forward_list.php", icon: "fa-arrow-right" },
+        { label: "Spamfilter", url: "mail/spamfilter_policy_list.php", icon: "fa-shield" }
+      ]
+    },
+    dns: {
+      title: "DNS", icon: "fa-sitemap", modules: ["dns"],
+      quick: [
+        { label: "DNS Zones", url: "dns/dns_soa_list.php", icon: "fa-sitemap" },
+        { label: "DNS Wizard", url: "dns/dns_wizard.php", icon: "fa-magic" },
+        { label: "Templates", url: "dns/dns_template_list.php", icon: "fa-copy" }
+      ]
+    },
+    fileman: {
+      title: "File Management", icon: "fa-folder-open", modules: [],
+      quick: [
+        { label: "File Manager", url: "sites/plazapanel_filemanager.php", icon: "fa-folder-open" },
+        { label: "FTP Accounts", url: "sites/ftp_user_list.php", icon: "fa-upload" },
+        { label: "WebDAV Users", url: "sites/webdav_user_list.php", icon: "fa-lock" },
+        { label: "Folders", url: "sites/web_folder_list.php", icon: "fa-folder" }
+      ]
+    },
+    system: {
+      title: "System & Monitoring", icon: "fa-server", modules: ["monitor", "admin"],
+      quick: [
+        { label: "Overview", url: "monitor/show_sys_state.php?state=system", icon: "fa-dashboard" },
+        { label: "ISPConfig Log", url: "monitor/log_list.php", icon: "fa-list-alt" },
+        { label: "Jobqueue", url: "monitor/datalog_list.php", icon: "fa-tasks" },
+        { label: "Server Services", url: "admin/server_list.php", icon: "fa-server" },
+        { label: "PHP Versions", url: "admin/server_php_list.php", icon: "fa-code" },
+        { label: "Firewall", url: "admin/firewall_list.php", icon: "fa-fire" }
+      ]
+    },
+    account: {
+      title: "Clients & Account", icon: "fa-users", modules: ["client", "tools", "help"],
+      quick: [
+        { label: "Clients", url: "client/client_list.php", icon: "fa-users" },
+        { label: "Resellers", url: "client/reseller_list.php", icon: "fa-sitemap" },
+        { label: "User Settings", url: "tools/user_settings.php", icon: "fa-cog" }
+      ]
+    },
+    more: {
+      title: "More", icon: "fa-ellipsis-h", modules: [], quick: []
+    }
+  };
+
+  /* Module name -> section key. Anything unmapped lands in "more". */
+  function sectionForModule(name) {
+    var i, j, key, mods;
+    for (i = 0; i < SECTION_ORDER.length; i++) {
+      key = SECTION_ORDER[i];
+      mods = SECTIONS[key].modules || [];
+      for (j = 0; j < mods.length; j++) {
+        if (mods[j] === name) return key;
+      }
+    }
+    return "more";
+  }
+
+  function storageGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storageSet(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) {}
+  }
+
+  function buildQuickLink(q) {
+    var li = document.createElement("li");
+    li.className = "pp-quick";
+    var a = document.createElement("a");
+    a.href = "#";
+    a.setAttribute("data-load-content", q.url);
+    var icon = document.createElement("span");
+    icon.className = "fa " + q.icon;
+    icon.setAttribute("aria-hidden", "true");
+    var label = document.createElement("span");
+    label.className = "pp-quick-title";
+    label.textContent = q.label;
+    a.appendChild(icon);
+    a.appendChild(label);
+    li.appendChild(a);
+    return li;
+  }
+
+  function buildSection(key, cards) {
+    var def = SECTIONS[key];
+    var section = document.createElement("section");
+    section.className = "pp-dash-section";
+    section.setAttribute("data-pp-section", key);
+
+    var head = document.createElement("button");
+    head.type = "button";
+    head.className = "pp-dash-section-head";
+    head.setAttribute("aria-expanded", "true");
+    var headIcon = document.createElement("span");
+    headIcon.className = "fa " + def.icon + " pp-dash-head-icon";
+    headIcon.setAttribute("aria-hidden", "true");
+    var headTitle = document.createElement("span");
+    headTitle.className = "pp-dash-head-title";
+    headTitle.textContent = def.title;
+    var chevron = document.createElement("span");
+    chevron.className = "fa fa-chevron-down pp-dash-chevron";
+    chevron.setAttribute("aria-hidden", "true");
+    head.appendChild(headIcon);
+    head.appendChild(headTitle);
+    head.appendChild(chevron);
+
+    var grid = document.createElement("ul");
+    grid.className = "modules pp-dash-grid";
+    grid.setAttribute("data-pp-grouped", "1");
+    var i;
+    for (i = 0; i < cards.length; i++) grid.appendChild(cards[i]);
+    var quick = def.quick || [];
+    for (i = 0; i < quick.length; i++) grid.appendChild(buildQuickLink(quick[i]));
+
+    var storeKey = "pp-dash-section-" + key;
+    if (storageGet(storeKey) === "1") {
+      section.classList.add("pp-dash-collapsed");
+      head.setAttribute("aria-expanded", "false");
+    }
+    head.addEventListener("click", function () {
+      var collapsed = section.classList.toggle("pp-dash-collapsed");
+      head.setAttribute("aria-expanded", String(!collapsed));
+      storageSet(storeKey, collapsed ? "1" : "0");
+    });
+
+    section.appendChild(head);
+    section.appendChild(grid);
+    return section;
+  }
+
+  function groupOneList(ul) {
+    var buckets = {};
+    var present = {};
+    var i, key;
+    var children = ul.children;
+    for (i = 0; i < children.length; i++) {
+      if (children[i].tagName !== "LI") continue;
+      var li = children[i];
+      var hook = li.querySelector("a[data-capp], button[data-capp]");
+      var name = hook ? (hook.getAttribute("data-capp") || "") : "";
+      if (name) present[name] = true;
+      key = sectionForModule(name);
+      if (!buckets[key]) buckets[key] = [];
+      buckets[key].push(li);
+    }
+
+    var wrapper = document.createElement("div");
+    wrapper.className = "pp-dash-sections";
+    for (i = 0; i < SECTION_ORDER.length; i++) {
+      key = SECTION_ORDER[i];
+      var cards = buckets[key] || [];
+      /* File Management holds quick links only: show it only when the
+         sites module is present, so a user without Sites never sees it. */
+      if (key === "fileman") {
+        if (!present["sites"]) continue;
+      } else if (cards.length === 0) {
+        /* No module card for this section: skip it, so e.g. a client user
+           with no admin/monitor module gets no System section, and no
+           quick links to pages they cannot use. */
+        continue;
+      }
+      wrapper.appendChild(buildSection(key, cards));
+    }
+
+    /* Replace only the flat list; the <h2>Available Modules</h2> above it
+       and every other dashlet stay exactly where they were. */
+    if (wrapper.childNodes.length > 0 && ul.parentNode) {
+      ul.parentNode.replaceChild(wrapper, ul);
+    }
+  }
+
+  function groupDashboardModules() {
+    var pageContent = document.getElementById("pageContent");
+    if (!pageContent) return;
+    var lists = pageContent.querySelectorAll("ul.modules:not([data-pp-grouped])");
+    var i;
+    for (i = 0; i < lists.length; i++) {
+      /* Only regroup lists that are not already inside a grouped section. */
+      if (lists[i].closest && lists[i].closest(".pp-dash-section")) continue;
+      groupOneList(lists[i]);
+    }
+  }
+
+  function initDashGrouping() {
+    var pageContent = document.getElementById("pageContent");
+    if (!pageContent) return;
+    groupDashboardModules();
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(function () {
+        groupDashboardModules();
+      });
+      observer.observe(pageContent, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initDashGrouping);
+  } else {
+    initDashGrouping();
+  }
+})();

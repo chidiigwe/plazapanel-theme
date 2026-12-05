@@ -519,3 +519,205 @@
     .pp-header-username { display: none !important; }
   }
 }
+
+/* ==========================================================================
+   PlazaPanel 2.2 — CWP/Sentora grouped icon-grid dashboard
+   --------------------------------------------------------------------------
+   The dashboard modules list is regrouped by plazapanel-hybrid.js into
+   <div class="pp-dash-sections"> holding one <section class="pp-dash-section">
+   per group, each with a dark header bar and a <ul class="modules
+   pp-dash-grid"> inside. This CSS styles only those section wrappers, the
+   header bars and the smaller quick-link cards. The module cards themselves
+   keep the exact look from plazapanel-dashboard-cards.css (loaded before
+   this file): same 200px white cards, same icon tile, same title, same
+   stretched "Go to" link. Without JS the flat module grid still shows,
+   untouched by these rules.
+   ========================================================================== */
+
+/* Stack of sections, below the "Available Modules" <h2>. */
+#pageContent .pp-dash-sections {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+  margin: 0 0 30px !important;
+}
+
+/* Section: white body with a dark Sentora-style header bar. */
+#pageContent .pp-dash-section {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, .035) !important;
+}
+
+/* Dark header bar: navy background, white text, chevron on the right.
+   It is a <button>, so it is keyboard-focusable and announces its
+   collapsed state via aria-expanded. */
+#pageContent .pp-dash-section-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 13px 16px !important;
+  background: #1e293b !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+#pageContent .pp-dash-section-head:hover {
+  background: #273449 !important;
+}
+#pageContent .pp-dash-section-head:focus-visible {
+  outline: 3px solid #93c5fd !important;
+  outline-offset: -3px !important;
+}
+#pageContent .pp-dash-head-icon {
+  font-size: 16px !important;
+  color: #93c5fd !important;
+  flex-shrink: 0 !important;
+}
+#pageContent .pp-dash-head-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#pageContent .pp-dash-chevron {
+  flex-shrink: 0 !important;
+  font-size: 13px !important;
+  color: #cbd5e1 !important;
+  transition: transform .18s ease !important;
+}
+#pageContent .pp-dash-section.pp-dash-collapsed .pp-dash-chevron {
+  transform: rotate(-90deg) !important;
+}
+#pageContent .pp-dash-section.pp-dash-collapsed .pp-dash-grid {
+  display: none !important;
+}
+
+/* Grid inside a section: 4 columns on desktop. The module cards inside
+   keep their dashboard-cards.css sizing (200px tall); only the section
+   padding and column count are set here. */
+#pageContent ul.modules.pp-dash-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  margin: 0 !important;
+  padding: 18px !important;
+}
+
+/* ---- Quick-link cards: smaller than module cards -----------------------
+   A compact icon tile (light-blue #dbeafe tile + blue icon) with the label
+   below. They are plain <li class="pp-quick"> with a data-load-content
+   link, so ISPConfig's delegated click handling loads them in place.
+   Overrides needed here because dashboard-cards.css sizes every
+   ul.modules > li as a 200px module card and stretches its anchor. */
+#pageContent ul.modules.pp-dash-grid > li.pp-quick {
+  height: auto !important;
+  min-height: 118px !important;
+  padding: 0 !important;
+  border: 1px solid #dbeafe !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+#pageContent ul.modules.pp-dash-grid > li.pp-quick:hover {
+  transform: translateY(-2px) !important;
+  border-color: #93b4f9 !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, .10) !important;
+}
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 118px !important;
+  margin: 0 !important;
+  padding: 18px 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+  color: #1e293b !important;
+  text-decoration: none !important;
+  text-align: center !important;
+  cursor: pointer !important;
+}
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a > span.fa {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  background: #dbeafe !important;
+  color: #2563eb !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+}
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a > .pp-quick-title {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #1e293b !important;
+  text-align: center !important;
+  white-space: normal !important;
+}
+
+/* Mobile: 2 columns per grid, tighter section spacing. */
+@media (max-width: 767px) {
+  #pageContent .pp-dash-sections {
+    gap: 12px !important;
+  }
+  #pageContent ul.modules.pp-dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    padding: 12px !important;
+  }
+  #pageContent .pp-dash-section-head {
+    padding: 11px 14px !important;
+    font-size: 14px !important;
+  }
+  #pageContent ul.modules.pp-dash-grid > li.pp-quick {
+    min-height: 104px !important;
+  }
+  #pageContent ul.modules.pp-dash-grid > li.pp-quick > a {
+    min-height: 104px !important;
+    padding: 14px 8px !important;
+  }
+  #pageContent ul.modules.pp-dash-grid > li.pp-quick > a > span.fa {
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 18px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pageContent .pp-dash-chevron {
+    transition: none !important;
+  }
+  #pageContent ul.modules.pp-dash-grid > li.pp-quick {
+    transition: none !important;
+  }
+  #pageContent ul.modules.pp-dash-grid > li.pp-quick:hover {
+    transform: none !important;
+  }
+}
