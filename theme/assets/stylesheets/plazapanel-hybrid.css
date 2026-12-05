@@ -870,3 +870,196 @@
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   PlazaPanel 2.2.2 — CWP-style resource strip + Server Information panel
+   --------------------------------------------------------------------------
+   The strip sits above "Available Modules", CWP-style: one compact card
+   per resource — small-caps label, big blue value, "/ limit" sub-label,
+   light-blue icon tile on the right. The Server Information panel below
+   it is a white card with label/value rows (CWP's right-hand panel), in
+   two columns on desktop. Both are built by plazapanel-hybrid.js from
+   data ISPConfig already renders/serves; the CSS only lays them out.
+   Mobile: strip 2 columns, server-info rows 1 column.
+   ========================================================================== */
+
+#pageContent .pp-toparea {
+  margin: 0 0 20px 0 !important;
+}
+
+/* ---- Resource strip ---- */
+#pageContent .pp-resource-strip {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  gap: 12px !important;
+  margin-bottom: 16px !important;
+}
+#pageContent .pp-strip-card {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  min-height: 76px !important;
+  padding: 12px 14px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  text-decoration: none !important;
+  color: inherit !important;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease !important;
+}
+#pageContent a.pp-strip-card:hover {
+  transform: translateY(-2px) !important;
+  border-color: #93b4f9 !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, .10) !important;
+  text-decoration: none !important;
+}
+#pageContent .pp-strip-body {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+#pageContent .pp-strip-label {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: #64748b !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#pageContent .pp-strip-value {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  color: #2563eb !important;
+  white-space: nowrap !important;
+}
+#pageContent .pp-strip-limit {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+}
+#pageContent .pp-strip-icon {
+  flex: 0 0 auto !important;
+  width: 44px !important;
+  height: 44px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 10px !important;
+  background: #dbeafe !important;
+  color: #2563eb !important;
+  font-size: 20px !important;
+}
+
+/* ---- Server Information panel ---- */
+#pageContent .pp-serverinfo {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+}
+#pageContent .pp-serverinfo-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 12px 16px !important;
+  background: #1e293b !important;
+  color: #ffffff !important;
+}
+#pageContent .pp-serverinfo-head-icon {
+  font-size: 15px !important;
+  color: #93c5fd !important;
+}
+#pageContent .pp-serverinfo-head-title {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: .02em !important;
+}
+#pageContent .pp-serverinfo-rows {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  padding: 6px 16px 10px 16px !important;
+}
+#pageContent .pp-serverinfo-row {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 9px 0 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  font-size: 13px !important;
+}
+#pageContent .pp-serverinfo-label {
+  flex: 0 0 auto !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+}
+#pageContent .pp-serverinfo-value {
+  flex: 1 1 auto !important;
+  text-align: right !important;
+  font-weight: 600 !important;
+  color: #1e293b !important;
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+}
+#pageContent .pp-serverinfo-badge {
+  display: inline-block !important;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  background: #dcfce7 !important;
+  color: #166534 !important;
+}
+#pageContent .pp-serverinfo-badge.pp-state-warning {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+#pageContent .pp-serverinfo-badge.pp-state-critical {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+}
+#pageContent .pp-serverinfo-badge.pp-state-unknown {
+  background: #e2e8f0 !important;
+  color: #475569 !important;
+}
+#pageContent .pp-serverinfo-bar {
+  display: block !important;
+  height: 6px !important;
+  margin-top: 5px !important;
+  border-radius: 999px !important;
+  background: #e2e8f0 !important;
+  overflow: hidden !important;
+}
+#pageContent .pp-serverinfo-fill {
+  display: block !important;
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: #2563eb !important;
+}
+
+@media (max-width: 767px) {
+  #pageContent .pp-resource-strip {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+  #pageContent .pp-strip-card {
+    min-height: 68px !important;
+    padding: 10px 12px !important;
+  }
+  #pageContent .pp-strip-value {
+    font-size: 19px !important;
+  }
+  #pageContent .pp-strip-icon {
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 18px !important;
+  }
+  #pageContent .pp-serverinfo-rows {
+    grid-template-columns: 1fr !important;
+  }
+}

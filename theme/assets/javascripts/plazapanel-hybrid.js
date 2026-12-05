@@ -212,9 +212,13 @@
       title: "Websites & Domains", icon: "fa-globe", modules: ["sites"],
       quick: [
         { label: "Websites", url: "sites/web_vhost_domain_list.php", icon: "fa-globe" },
+        { label: "Subdomains", url: "sites/web_childdomain_list.php", icon: "fa-sitemap" },
         { label: "Databases", url: "sites/database_list.php", icon: "fa-database" },
+        { label: "Database Users", url: "sites/database_user_list.php", icon: "fa-user" },
         { label: "Shell Users", url: "sites/shell_user_list.php", icon: "fa-terminal" },
-        { label: "Cron Jobs", url: "sites/cron_list.php", icon: "fa-clock-o" }
+        { label: "Cron Jobs", url: "sites/cron_list.php", icon: "fa-clock-o" },
+        { label: "Web Statistics", url: "sites/web_sites_stats.php", icon: "fa-bar-chart" },
+        { label: "APS Packages", url: "sites/aps_installedpackages_list.php", icon: "fa-cube" }
       ]
     },
     email: {
@@ -224,6 +228,10 @@
         { label: "Mailboxes", url: "mail/mail_user_list.php", icon: "fa-inbox" },
         { label: "Aliases", url: "mail/mail_alias_list.php", icon: "fa-share" },
         { label: "Forwards", url: "mail/mail_forward_list.php", icon: "fa-arrow-right" },
+        { label: "Catchall", url: "mail/mail_domain_catchall_list.php", icon: "fa-inbox" },
+        { label: "Fetchmail", url: "mail/mail_get_list.php", icon: "fa-download" },
+        { label: "Mail Filters", url: "mail/mail_content_filter_list.php", icon: "fa-filter" },
+        { label: "Mailing Lists", url: "mail/mail_mailinglist_list.php", icon: "fa-users" },
         { label: "Spamfilter", url: "mail/spamfilter_policy_list.php", icon: "fa-shield" }
       ]
     },
@@ -231,6 +239,8 @@
       title: "DNS", icon: "fa-sitemap", modules: ["dns"],
       quick: [
         { label: "DNS Zones", url: "dns/dns_soa_list.php", icon: "fa-sitemap" },
+        { label: "Slave Zones", url: "dns/dns_slave_list.php", icon: "fa-server" },
+        { label: "DNS Records", url: "dns/dns_a_list.php", icon: "fa-list" },
         { label: "DNS Wizard", url: "dns/dns_wizard.php", icon: "fa-magic" },
         { label: "Templates", url: "dns/dns_template_list.php", icon: "fa-copy" }
       ]
@@ -241,13 +251,18 @@
         { label: "File Manager", url: "sites/plazapanel_filemanager.php", icon: "fa-folder-open" },
         { label: "FTP Accounts", url: "sites/ftp_user_list.php", icon: "fa-upload" },
         { label: "WebDAV Users", url: "sites/webdav_user_list.php", icon: "fa-lock" },
-        { label: "Folders", url: "sites/web_folder_list.php", icon: "fa-folder" }
+        { label: "Folders", url: "sites/web_folder_list.php", icon: "fa-folder" },
+        { label: "Folder Users", url: "sites/web_folder_user_list.php", icon: "fa-user" }
       ]
     },
     system: {
       title: "System & Monitoring", icon: "fa-server", modules: ["monitor", "admin"],
       quick: [
         { label: "Overview", url: "monitor/show_sys_state.php?state=system", icon: "fa-dashboard" },
+        { label: "Disk Usage", url: "monitor/show_data.php?type=disk_usage", icon: "fa-hdd-o" },
+        { label: "Memory Usage", url: "monitor/show_data.php?type=mem_usage", icon: "fa-tachometer" },
+        { label: "Mail Queue", url: "monitor/show_data.php?type=mailq", icon: "fa-envelope" },
+        { label: "System Updates", url: "monitor/show_data.php?type=system_update", icon: "fa-refresh" },
         { label: "ISPConfig Log", url: "monitor/log_list.php", icon: "fa-list-alt" },
         { label: "Jobqueue", url: "monitor/datalog_list.php", icon: "fa-tasks" },
         { label: "Server Services", url: "admin/server_list.php", icon: "fa-server" },
@@ -260,6 +275,9 @@
       quick: [
         { label: "Clients", url: "client/client_list.php", icon: "fa-users" },
         { label: "Resellers", url: "client/reseller_list.php", icon: "fa-sitemap" },
+        { label: "Client Templates", url: "client/client_template_list.php", icon: "fa-copy" },
+        { label: "Client Domains", url: "client/domain_list.php", icon: "fa-globe" },
+        { label: "Security Check", url: "tools/security_check.php", icon: "fa-shield" },
         { label: "User Settings", url: "tools/user_settings.php", icon: "fa-cog" }
       ]
     },
@@ -422,5 +440,389 @@
     document.addEventListener("DOMContentLoaded", initDashGrouping);
   } else {
     initDashGrouping();
+  }
+})();
+
+/*
+ * PlazaPanel 2.2.2 — CWP-style resource strip + Server Information panel.
+ *
+ * Built ONLY from data ISPConfig already renders or already serves:
+ *
+ * 1. Resource strip cards come from the dashboard page itself, which
+ *    already contains the "Account limits" dashlet (limits.php counts the
+ *    logged-in user's real usage per limit: websites, subdomains,
+ *    mailboxes, databases, FTP users, DNS zones, cron jobs, clients —
+ *    with the real limit beside it, or "Unlimited" for an admin) and the
+ *    "Quota" dashlet (per-website disk usage, with a Total in the footer).
+ *    The strip reads those rendered tables and moves nothing: the dashlets
+ *    stay exactly where they were, further down the page.
+ * 2. Disk / Memory strip cards and the Server Information panel come from
+ *    three existing read-only Monitor endpoints, fetched in the background
+ *    with the same plain GET ISPConfig's own loader uses (no CSRF needed
+ *    for GET content pages, no POST, no writes):
+ *      monitor/show_sys_state.php  -> server name, OS name+version,
+ *        ISPConfig name+version, server state
+ *      monitor/show_data.php?type=disk_usage -> filesystem table
+ *        (size / used / available / usage% for "/")
+ *      monitor/show_data.php?type=mem_usage  -> MemTotal / MemAvailable
+ *    Server time is the HTTP Date header of one of those responses —
+ *    the server's own clock, never the browser's clock.
+ *    Every fetch is fail-soft with an 8s timeout: if it fails, is denied
+ *    (e.g. a user without Monitor permission), or parses nothing, that
+ *    card / row is simply omitted — never faked, never a placeholder.
+ *    If all three fail, the whole Server Information panel is omitted
+ *    and the dashboard looks exactly as it did in v2.2.1.
+ *
+ * Deliberately NOT shown (no honest theme-only source exists):
+ * - Bandwidth / traffic total: web_traffic holds per-site monthly bytes
+ *   in the DB and web_sites_stats.php lists them per site, but no page
+ *   renders an account total, so there is no number to show.
+ * - Server IP: the server table has no IP column and no page renders
+ *   one; ISPConfig addresses servers by hostname.
+ * - PHP / MySQL versions: not rendered on any dashboard or Monitor page.
+ * - CWP "Package" / "Main Domain" / "Nameservers": ISPConfig has no
+ *   such account concepts; clients have limits, not packages.
+ * - Disk breakdown Files / Email / MySQL / Backups: no such split is
+ *   rendered anywhere; the strip shows total website disk (Quota
+ *   dashlet) and filesystem disk (Monitor) instead.
+ */
+(function () {
+  "use strict";
+
+  /* Order of strip cards, CWP-style: disk and memory first, then counts. */
+  var STRIP_ORDER = ["disk", "memory", "websites", "subdomains", "mailboxes",
+    "maildomains", "databases", "ftp", "dns", "cron", "clients", "webdisk"];
+
+  /* Limits-table label substring -> strip card. Quota-type rows ("Assigned
+     ... quota") are skipped: they are MB assignments, not counts. */
+  var STRIP_MAP = [
+    { match: "web domains", key: "websites", label: "Websites", icon: "fa-globe", url: "sites/web_vhost_domain_list.php" },
+    { match: "web subdomains", key: "subdomains", label: "Subdomains", icon: "fa-sitemap", url: "sites/web_childdomain_list.php" },
+    { match: "mailboxes", key: "mailboxes", label: "Mailboxes", icon: "fa-inbox", url: "mail/mail_user_list.php" },
+    { match: "email domains", key: "maildomains", label: "Email Domains", icon: "fa-at", url: "mail/mail_domain_list.php" },
+    { match: "databases", key: "databases", label: "Databases", icon: "fa-database", url: "sites/database_list.php" },
+    { match: "ftp users", key: "ftp", label: "FTP Accounts", icon: "fa-upload", url: "sites/ftp_user_list.php" },
+    { match: "shell users", key: "shell", label: "Shell Users", icon: "fa-terminal", url: "sites/shell_user_list.php" },
+    { match: "dns zones", key: "dns", label: "DNS Zones", icon: "fa-sitemap", url: "dns/dns_soa_list.php" },
+    { match: "dns records", key: "dnsrecords", label: "DNS Records", icon: "fa-list", url: "dns/dns_a_list.php" },
+    { match: "cron jobs", key: "cron", label: "Cron Jobs", icon: "fa-clock-o", url: "sites/cron_list.php" },
+    { match: "clients", key: "clients", label: "Clients", icon: "fa-users", url: "client/client_list.php" }
+  ];
+
+  function text(el) { return (el && el.textContent) ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
+
+  function el(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt !== undefined && txt !== null) n.textContent = txt;
+    return n;
+  }
+
+  /* "6.0 GB" / "492K" / "3.8G" -> bytes. Returns null when unparseable. */
+  function parseBytes(s) {
+    if (!s) return null;
+    var m = String(s).trim().match(/^([\d.,]+)\s*([KMGT]?I?B?)?$/i);
+    if (!m) return null;
+    var v = parseFloat(m[1].replace(",", "."));
+    if (isNaN(v)) return null;
+    var u = (m[2] || "").toUpperCase().replace("B", "").replace("I", "");
+    var mult = { "": 1, K: 1024, M: 1024 * 1024, G: 1024 * 1024 * 1024, T: 1024 * 1024 * 1024 * 1024 }[u];
+    if (mult === undefined) return null;
+    return v * mult;
+  }
+
+  function formatBytes(b) {
+    if (b === null || b === undefined || isNaN(b)) return "";
+    var units = ["B", "KB", "MB", "GB", "TB"];
+    var i = 0;
+    while (b >= 1024 && i < units.length - 1) { b /= 1024; i++; }
+    return (b >= 100 ? Math.round(b) : (Math.round(b * 10) / 10)) + " " + units[i];
+  }
+
+  function fetchHtml(url, timeoutMs) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, timeoutMs || 8000);
+      fetch(url, { credentials: "same-origin" }).then(function (resp) {
+        if (done) return;
+        var dateHdr = null;
+        try { dateHdr = resp.headers.get("Date"); } catch (e) {}
+        if (!resp.ok) { clearTimeout(timer); done = true; resolve(null); return; }
+        resp.text().then(function (html) {
+          if (done) return;
+          clearTimeout(timer); done = true;
+          var doc = null;
+          try { doc = new DOMParser().parseFromString(html, "text/html"); } catch (e) {}
+          resolve(doc ? { doc: doc, date: dateHdr } : null);
+        }, function () { if (!done) { clearTimeout(timer); done = true; resolve(null); } });
+      }, function () { if (!done) { clearTimeout(timer); done = true; resolve(null); } });
+    });
+  }
+
+  /* ---- Resource strip, from tables already on the dashboard page ---- */
+  function readLimitsStrip(pageContent) {
+    var cards = {};
+    var tables = pageContent.querySelectorAll("table.table");
+    var i, j, caption, rows, cells, label, parts, usage, limit, def;
+    for (i = 0; i < tables.length; i++) {
+      caption = text(tables[i].querySelector("caption"));
+      if (!/account limits/i.test(caption)) continue;
+      rows = tables[i].querySelectorAll("tbody tr");
+      for (j = 0; j < rows.length; j++) {
+        cells = rows[j].querySelectorAll("td");
+        if (cells.length < 2) continue;
+        label = text(cells[0]);
+        if (/quota/i.test(label)) continue;
+        parts = text(cells[1]).split(/\s+of\s+/i);
+        if (parts.length < 2) continue;
+        usage = parts[0].trim();
+        limit = parts[1].trim();
+        if (usage === "" || isNaN(parseInt(usage, 10))) continue;
+        for (var k = 0; k < STRIP_MAP.length; k++) {
+          def = STRIP_MAP[k];
+          if (label.toLowerCase().indexOf(def.match) !== -1) {
+            cards[def.key] = { key: def.key, label: def.label, icon: def.icon,
+              url: def.url, value: usage,
+              sub: limit === "Unlimited" ? "Unlimited" : "/ " + limit };
+            break;
+          }
+        }
+      }
+    }
+    /* Website disk total, from the Quota dashlet footer. Its rows link to
+       web_vhost_domain_edit.php, which identifies the table precisely. */
+    var editLink = pageContent.querySelector('a[data-load-content*="web_vhost_domain_edit.php"]');
+    if (editLink) {
+      var table = editLink.closest ? editLink.closest("table") : null;
+      var foot = table ? table.querySelector("tfoot") : null;
+      if (foot) {
+        var ths = foot.querySelectorAll("th");
+        if (ths.length >= 2 && text(ths[1])) {
+          cards.webdisk = { key: "webdisk", label: "Website Disk", icon: "fa-hdd-o",
+            url: null, value: text(ths[1]), sub: "used by websites" };
+        }
+      }
+    }
+    return cards;
+  }
+
+  function buildStripCard(c) {
+    var card = c.url ? el("a", "pp-strip-card") : el("div", "pp-strip-card");
+    if (c.url) {
+      card.href = "#";
+      card.setAttribute("data-load-content", c.url);
+    }
+    var body = el("span", "pp-strip-body");
+    body.appendChild(el("span", "pp-strip-label", c.label));
+    var val = el("span", "pp-strip-value", c.value + " ");
+    if (c.sub) val.appendChild(el("span", "pp-strip-limit", c.sub));
+    body.appendChild(val);
+    card.appendChild(body);
+    var icon = el("span", "fa " + c.icon + " pp-strip-icon");
+    icon.setAttribute("aria-hidden", "true");
+    card.appendChild(icon);
+    return card;
+  }
+
+  /* ---- Server Information panel, from Monitor endpoints ---- */
+  function serverInfoState() {
+    return { name: null, state: null, os: null, ispconfig: null,
+      time: null, disk: null, memory: null };
+  }
+
+  function renderServerInfo(panel, info) {
+    var rows = [];
+    if (info.name) rows.push(["Server", info.name]);
+    if (info.state) rows.push(["Status", info.state]);
+    if (info.os) rows.push(["Operating System", info.os]);
+    if (info.ispconfig) rows.push(["ISPConfig", info.ispconfig]);
+    if (info.time) rows.push(["Server Time", info.time]);
+    if (info.disk) rows.push(["Disk", info.disk.text, info.disk.pct]);
+    if (info.memory) rows.push(["Memory", info.memory.text, info.memory.pct]);
+    if (rows.length === 0) { panel.style.display = "none"; return; }
+    panel.style.display = "";
+    var list = panel.querySelector(".pp-serverinfo-rows");
+    list.innerHTML = "";
+    rows.forEach(function (r) {
+      var row = el("div", "pp-serverinfo-row");
+      row.appendChild(el("span", "pp-serverinfo-label", r[0]));
+      var val = el("span", "pp-serverinfo-value");
+      if (r[0] === "Status") {
+        var badge = el("span", "pp-serverinfo-badge pp-state-" + r[1].toLowerCase(), r[1]);
+        val.appendChild(badge);
+      } else {
+        val.textContent = r[1];
+      }
+      if (r[2] !== undefined && r[2] !== null) {
+        var bar = el("span", "pp-serverinfo-bar");
+        var fill = el("span", "pp-serverinfo-fill");
+        fill.style.width = Math.min(100, Math.max(0, r[2])) + "%";
+        bar.appendChild(fill);
+        val.appendChild(bar);
+      }
+      row.appendChild(val);
+      list.appendChild(row);
+    });
+  }
+
+  function parseSysState(result, info) {
+    if (!result || !result.doc) return false;
+    var h3 = result.doc.querySelector(".statusDevice h3");
+    var txt = text(h3);
+    /* "Server: hosting.websiteplaza.net (Ubuntu 26.04.1 LTS (Resolute
+       Raccoon)) ISPConfig 3.3.3p2" — note the nested parens in the OS
+       version, so the OS is taken greedily up to the last ")" before
+       "ISPConfig", and the version is matched separately. */
+    var nm = txt.match(/Server:\s*([^\s(]+)/i);
+    if (nm) info.name = nm[1];
+    var vm = txt.match(/ISPConfig\s+([\d.]+p\d+)/i);
+    if (vm) info.ispconfig = "ISPConfig " + vm[1];
+    var om = txt.match(/\(\s*(.+)\s*\)\s*ISPConfig/i) || txt.match(/\(\s*(.+)\s*\)\s*$/);
+    if (om) info.os = om[1];
+    if (!info.name && txt) info.name = txt.replace(/^Server:\s*/i, "");
+    var alertBox = result.doc.querySelector(".alert");
+    if (alertBox) {
+      if (/\balert-success\b/.test(alertBox.className)) info.state = "OK";
+      else if (/\balert-warning\b/.test(alertBox.className)) info.state = "Warning";
+      else if (/\balert-danger\b/.test(alertBox.className)) info.state = "Critical";
+      else info.state = "Unknown";
+    }
+    if (result.date) {
+      var d = new Date(result.date);
+      if (!isNaN(d.getTime())) info.time = d.toLocaleString();
+    }
+    return !!(info.name || info.os || info.ispconfig);
+  }
+
+  function parseDisk(result, info) {
+    if (!result || !result.doc) return false;
+    var rows = result.doc.querySelectorAll("table.table tbody tr");
+    for (var i = 0; i < rows.length; i++) {
+      var cells = rows[i].querySelectorAll("td");
+      /* Filesystem | Type | Size | Used | Available | Usage% | Mounted */
+      if (cells.length < 7) continue;
+      if (text(cells[6]) !== "/") continue;
+      var size = text(cells[2]), used = text(cells[3]), avail = text(cells[4]);
+      var pct = parseFloat(text(cells[5]).replace("%", ""));
+      info.disk = { text: used + " used of " + size + " (" + avail + " free)",
+        pct: isNaN(pct) ? null : pct };
+      return true;
+    }
+    return false;
+  }
+
+  function parseMem(result, info) {
+    if (!result || !result.doc) return false;
+    var rows = result.doc.querySelectorAll("table.table tbody tr");
+    var total = null, avail = null;
+    for (var i = 0; i < rows.length; i++) {
+      var cells = rows[i].querySelectorAll("td");
+      if (cells.length < 2) continue;
+      var k = text(cells[0]).replace(":", "");
+      if (k === "MemTotal") total = parseBytes(text(cells[1]));
+      if (k === "MemAvailable") avail = parseBytes(text(cells[1]));
+    }
+    if (total === null || avail === null) return false;
+    var used = total - avail;
+    info.memory = { text: formatBytes(used) + " used of " + formatBytes(total),
+      pct: total > 0 ? Math.round(100 * used / total) : null };
+    return true;
+  }
+
+  /* ---- Build the top area on the dashboard page only ---- */
+  function buildTopArea() {
+    var pageContent = document.getElementById("pageContent");
+    if (!pageContent) return;
+    if (pageContent.querySelector(".pp-toparea")) return;
+    var modulesList = pageContent.querySelector("ul.modules:not([data-pp-grouped])");
+    var h2 = null;
+    var heads = pageContent.querySelectorAll("h2");
+    for (var i = 0; i < heads.length; i++) {
+      if (/available modules/i.test(text(heads[i]))) { h2 = heads[i]; break; }
+    }
+    if (!modulesList && !h2) return; /* not the dashboard */
+
+    var cards = readLimitsStrip(pageContent);
+    var strip = el("div", "pp-resource-strip");
+    var cardEls = {};
+    function renderStrip() {
+      strip.innerHTML = "";
+      var shown = 0;
+      STRIP_ORDER.forEach(function (key) {
+        if (!cards[key]) return;
+        if (!cardEls[key]) cardEls[key] = buildStripCard(cards[key]);
+        strip.appendChild(cardEls[key]);
+        shown++;
+      });
+      strip.style.display = shown >= 2 ? "" : "none";
+    }
+    renderStrip();
+
+    var panel = el("div", "pp-serverinfo");
+    panel.style.display = "none";
+    var head = el("div", "pp-serverinfo-head");
+    head.appendChild(el("span", "fa fa-info-circle pp-serverinfo-head-icon"));
+    head.appendChild(el("span", "pp-serverinfo-head-title", "Server Information"));
+    panel.appendChild(head);
+    panel.appendChild(el("div", "pp-serverinfo-rows"));
+
+    var info = serverInfoState();
+    /* Server name fallback: the metrics dashlet title already carries it,
+       e.g. "System metrics (hosting.websiteplaza.net)". */
+    var metricH = null;
+    var allH3 = pageContent.querySelectorAll("h3");
+    for (var j = 0; j < allH3.length; j++) {
+      var mm = text(allH3[j]).match(/\(([^)]+)\)/);
+      if (mm && /system/i.test(text(allH3[j]))) { metricH = mm[1]; break; }
+    }
+    if (metricH) info.name = metricH;
+
+    var toparea = el("div", "pp-toparea");
+    toparea.appendChild(strip);
+    toparea.appendChild(panel);
+    if (h2 && h2.parentNode) h2.parentNode.insertBefore(toparea, h2);
+    else if (pageContent.firstChild) pageContent.insertBefore(toparea, pageContent.firstChild);
+    else pageContent.appendChild(toparea);
+
+    /* Enrich from Monitor endpoints; each failure just omits its rows. */
+    fetchHtml("monitor/show_sys_state.php").then(function (r) {
+      if (parseSysState(r, info)) renderServerInfo(panel, info);
+    });
+    fetchHtml("monitor/show_data.php?type=disk_usage").then(function (r) {
+      if (parseDisk(r, info)) {
+        cards.disk = { key: "disk", label: "Disk", icon: "fa-hdd-o",
+          url: "monitor/show_data.php?type=disk_usage",
+          value: info.disk.text.split(" used")[0],
+          sub: "/ " + info.disk.text.split(" used of ")[1].split(" (")[0] };
+        renderStrip();
+        renderServerInfo(panel, info);
+      }
+    });
+    fetchHtml("monitor/show_data.php?type=mem_usage").then(function (r) {
+      if (parseMem(r, info)) {
+        cards.memory = { key: "memory", label: "Memory", icon: "fa-tachometer",
+          url: "monitor/show_data.php?type=mem_usage",
+          value: info.memory.text.split(" used")[0],
+          sub: "/ " + info.memory.text.split(" used of ")[1] };
+        renderStrip();
+        renderServerInfo(panel, info);
+      }
+    });
+  }
+
+  function initTopArea() {
+    var pageContent = document.getElementById("pageContent");
+    if (!pageContent) return;
+    buildTopArea();
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(function () { buildTopArea(); });
+      observer.observe(pageContent, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTopArea);
+  } else {
+    initTopArea();
   }
 })();
