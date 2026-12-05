@@ -443,3 +443,79 @@
   #pp-sidebar #sidebar.pp-news-collapsed > ul:not(#sub-navigation) { display: none !important; }
   #pp-sidebar #sidebar:not(.pp-news-collapsed) .pp-news-toggle .pp-news-chevron { transform: rotate(90deg); }
 }
+
+/* ==========================================================================
+ * PlazaPanel 2.1 — Fix top-bar overflow (user icon / logout clipped)
+ * ROOT CAUSE: #inner-wrapper is width:100% (from plazapanel-bundle.css)
+ * PLUS margin-left:240px for the fixed sidebar, so the whole main area —
+ * top bar included — runs 240px past the right edge of the viewport.
+ * The search box ended near the viewport edge, the user avatar was cut
+ * to a sliver, and the logout button was pushed off-screen entirely.
+ * FIX: width:auto on #inner-wrapper so margin-left actually shrinks it,
+ * plus box-sizing and shrinkable header items so the bar fits at
+ * desktop widths. Logout is never hidden to make room.
+ * ========================================================================== */
+@media (min-width: 992px) {
+  html, body { overflow-x: hidden !important; }
+  #inner-wrapper:has(#pp-sidebar) {
+    margin-left: var(--pp-hybrid-sidebar-w) !important;
+    width: auto !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+  }
+  body.pp-sidebar-collapsed #inner-wrapper:has(#pp-sidebar) {
+    margin-left: var(--pp-hybrid-sidebar-w-collapsed) !important;
+    width: auto !important;
+  }
+  #inner-wrapper > .clear.pp-topbar {
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+    padding: 6px 20px 6px 16px !important;
+  }
+  /* Logo: never clip the final letter. ispconfig.css gives #logo a fixed
+     200px width and bundle.css a 175px min-width; let it size to content. */
+  .pp-topbar-left #logo {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    overflow: visible !important;
+    padding-right: 4px !important;
+    flex-shrink: 0 !important;
+  }
+  .pp-topbar-left #logo a {
+    width: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  /* Header actions: allow the group to shrink, never push items off-screen. */
+  #inner-wrapper > .clear.pp-topbar #headerbar {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    flex-shrink: 1 !important;
+  }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-actions {
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+  }
+  #searchform.pp-header-search {
+    flex: 0 1 260px !important;
+    width: 260px !important;
+    min-width: 0 !important;
+  }
+  .pp-header-account { flex-shrink: 0 !important; }
+  #logout-button.pp-header-logout {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  /* Narrower desktops: shrink search first, then menu pills, never the
+     account/logout buttons. */
+  @media (max-width: 1400px) {
+    #searchform.pp-header-search { flex-basis: 200px !important; width: 200px !important; }
+    #pp-topnav-desktop-slot #main-navigation > a { padding: 8px 10px !important; }
+    .pp-header-username { max-width: 110px !important; }
+  }
+  @media (max-width: 1180px) {
+    #searchform.pp-header-search { flex-basis: 170px !important; width: 170px !important; }
+    .pp-header-username { display: none !important; }
+  }
+}
