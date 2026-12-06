@@ -1,6 +1,9 @@
 /*
- * PlazaPanel 0.9.6
- * Simple centered authentication page
+ * PlazaPanel 2.2.11
+ * Harbour teal login page — dark teal card on a deep teal page.
+ * Palette: sidebar #07231f -> #0d3b36, primary #0f766e, hover #115e59,
+ * accent #0d9488, icon tiles #ccfbf1, brand amber #d97706,
+ * headings #122e2a, content bg #f2f5f4.
  */
 
 html,
@@ -11,10 +14,14 @@ body.pp-login-simple {
 body.pp-login-simple {
     margin: 0;
     min-height: 100vh;
+    min-height: 100dvh;
     font-family: system-ui, -apple-system,
         "Segoe UI", sans-serif;
-    background: #f3f6fb;
-    color: #17243a;
+    color: #e6edf3;
+    background:
+        radial-gradient(900px 480px at 50% -10%, rgba(13, 148, 136, .28), rgba(13, 148, 136, 0) 65%),
+        linear-gradient(160deg, #07231f 0%, #0d3b36 58%, #082420 100%);
+    background-attachment: fixed;
 }
 
 .pp-login-wrapper {
@@ -31,12 +38,12 @@ body.pp-login-simple {
     width: 100%;
     max-width: 420px;
     padding: 38px 36px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: linear-gradient(180deg, #11463e 0%, #0d3b36 100%);
+    border: 1px solid rgba(153, 246, 228, .16);
     border-radius: 18px;
     box-shadow:
-        0 20px 55px rgba(15, 23, 42, .07),
-        0 3px 10px rgba(15, 23, 42, .03);
+        0 24px 60px rgba(0, 0, 0, .45),
+        0 3px 12px rgba(0, 0, 0, .25);
 }
 
 /* Branding */
@@ -55,21 +62,22 @@ body.pp-login-simple {
     width: 43px;
     height: 43px;
     border-radius: 11px;
-    background: #2563eb;
+    background: #d97706;
     color: #ffffff;
     font-size: 26px;
     font-weight: 800;
+    box-shadow: 0 6px 18px rgba(217, 119, 6, .45);
 }
 
 .pp-login-name {
     font-size: 27px;
     font-weight: 750;
     letter-spacing: -1px;
-    color: #17243a;
+    color: #f8fafc;
 }
 
 .pp-login-name strong {
-    color: #2563eb;
+    color: #f59e0b;
 }
 
 /* Heading */
@@ -80,14 +88,14 @@ body.pp-login-simple {
 
 .pp-login-heading h1 {
     margin: 0 0 8px;
-    color: #17243a;
+    color: #f8fafc;
     font-size: 25px;
     font-weight: 750;
 }
 
 .pp-login-heading p {
     margin: 0;
-    color: #64748b;
+    color: rgba(204, 251, 241, .72);
     font-size: 14px;
 }
 
@@ -103,7 +111,7 @@ body.pp-login-simple {
 .pp-login-fields label {
     display: block;
     margin-bottom: 7px;
-    color: #334155;
+    color: rgba(204, 251, 241, .85);
     font-size: 13px;
     font-weight: 600;
 }
@@ -112,47 +120,165 @@ body.pp-login-simple {
     width: 100%;
     min-height: 45px;
     padding: 10px 13px;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
+    background: #07231f;
+    border: 1px solid rgba(153, 246, 228, .22);
     border-radius: 9px;
-    color: #17243a;
+    color: #f1f5f9;
     box-shadow: none;
 }
 
+.pp-login-fields .form-control::placeholder {
+    color: rgba(226, 232, 240, .45);
+}
+
 .pp-login-fields .form-control:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+    background: #07231f;
+    border-color: #0d9488;
+    color: #f1f5f9;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, .35);
+}
+
+/* Keep browser autofill dark so saved credentials stay readable */
+.pp-login-fields .form-control:-webkit-autofill,
+.pp-login-fields .form-control:-webkit-autofill:hover,
+.pp-login-fields .form-control:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #07231f inset;
+    -webkit-text-fill-color: #f1f5f9;
+    caret-color: #f1f5f9;
 }
 
 .pp-login-fields .form-group {
     margin-bottom: 19px;
 }
 
-/* Sign-in button */
+/* Form actions: the rendered login form wraps Login + Password lost
+   in a .right div — stack them, full width, never side by side. */
+.pp-login-fields .right,
+.pp-login-fields .form-actions,
+.pp-login-fields .button-wrapper,
+.pp-login-fields .button-group {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+}
+
+/* Primary sign-in action — teal */
 .pp-login-fields button[type="submit"],
 .pp-login-fields input[type="submit"],
-.pp-login-fields .btn-primary {
+.pp-login-fields .btn-primary,
+.pp-login-fields .formbutton-success {
+    display: block;
     width: 100%;
-    min-height: 45px;
-    padding: 11px 16px;
-    background: #2563eb;
-    border: 1px solid #2563eb;
+    min-height: 46px;
+    margin: 8px 0 0;
+    padding: 11px 18px;
+    background: #0d9488;
+    border: 1px solid #0d9488;
     border-radius: 9px;
     color: #ffffff;
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 700;
+    text-align: center;
+    float: none;
+    cursor: pointer;
 }
 
 .pp-login-fields button[type="submit"]:hover,
 .pp-login-fields input[type="submit"]:hover,
-.pp-login-fields .btn-primary:hover {
-    background: #1d4ed8;
-    border-color: #1d4ed8;
+.pp-login-fields .btn-primary:hover,
+.pp-login-fields .formbutton-success:hover {
+    background: #14b8a6;
+    border-color: #14b8a6;
+}
+
+.pp-login-fields button[type="submit"]:active,
+.pp-login-fields input[type="submit"]:active,
+.pp-login-fields .btn-primary:active,
+.pp-login-fields .formbutton-success:active {
+    background: #0f766e;
+    border-color: #0f766e;
+}
+
+/* Secondary action (Password lost) — ghost button on the dark card */
+.pp-login-fields button[type="button"],
+.pp-login-fields .btn-default,
+.pp-login-fields .formbutton-default {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    margin: 0;
+    padding: 11px 18px;
+    background: transparent;
+    border: 1px solid rgba(153, 246, 228, .30);
+    border-radius: 9px;
+    color: #99f6e4;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    float: none;
+    cursor: pointer;
+    text-shadow: none;
+    box-shadow: none;
+}
+
+.pp-login-fields button[type="button"]:hover,
+.pp-login-fields .btn-default:hover,
+.pp-login-fields .formbutton-default:hover {
+    background: rgba(13, 148, 136, .14);
+    border-color: rgba(153, 246, 228, .50);
+    color: #ccfbf1;
+}
+
+/* The submit button must stay teal even though it also carries
+   .btn-default / .formbutton-default in the stock login form. */
+.pp-login-fields button[type="submit"].btn-default,
+.pp-login-fields button[type="submit"].formbutton-default,
+.pp-login-fields input[type="submit"].btn-default,
+.pp-login-fields input[type="submit"].formbutton-default {
+    background: #0d9488;
+    border-color: #0d9488;
+    color: #ffffff;
+}
+
+.pp-login-fields button[type="submit"].btn-default:hover,
+.pp-login-fields button[type="submit"].formbutton-default:hover,
+.pp-login-fields input[type="submit"].btn-default:hover,
+.pp-login-fields input[type="submit"].formbutton-default:hover {
+    background: #14b8a6;
+    border-color: #14b8a6;
+    color: #ffffff;
+}
+
+/* Login errors / notices on the dark card */
+.pp-login-fields .alert {
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.pp-login-fields .alert-danger {
+    background: rgba(239, 68, 68, .16);
+    border: 1px solid rgba(252, 165, 165, .35);
+    color: #fecaca;
+}
+
+.pp-login-fields .alert-warning {
+    background: rgba(217, 119, 6, .16);
+    border: 1px solid rgba(253, 230, 138, .35);
+    color: #fde68a;
+}
+
+.pp-login-fields .alert-info,
+.pp-login-fields .alert-success {
+    background: rgba(13, 148, 136, .16);
+    border: 1px solid rgba(153, 246, 228, .35);
+    color: #ccfbf1;
 }
 
 /* Links and optional text */
 .pp-login-fields a {
-    color: #2563eb;
+    color: #5eead4;
     text-decoration: none;
 }
 
@@ -160,10 +286,29 @@ body.pp-login-simple {
     text-decoration: underline;
 }
 
+/* Password recovery link, when rendered as a link rather than a button */
+.pp-login-fields a[href*="password"],
+.pp-login-fields a[href*="pw_lost"],
+.pp-login-fields a[href*="lost"] {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 14px 0 0 auto;
+    padding: 3px 0;
+    background: transparent;
+    border: 0;
+    color: #5eead4;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: right;
+    text-decoration: none;
+    float: none;
+}
+
 .pp-login-custom {
     margin-top: 20px;
     text-align: center;
-    color: #64748b;
+    color: rgba(204, 251, 241, .70);
 }
 
 .pp-login-custom:empty {
@@ -173,7 +318,7 @@ body.pp-login-simple {
 .pp-login-footer {
     margin-top: 22px;
     text-align: center;
-    color: #94a3b8;
+    color: rgba(204, 251, 241, .55);
     font-size: 12px;
 }
 
@@ -199,148 +344,6 @@ body.pp-login-simple {
 
 /* Accessibility */
 .pp-login-fields :focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #5eead4;
     outline-offset: 2px;
-}
-
-/* ==================================================
-   PlazaPanel 0.9.7 — Login actions
-   ================================================== */
-
-/* Keep form actions from floating beside each other */
-.pp-login-fields .form-actions,
-.pp-login-fields .button-wrapper,
-.pp-login-fields .button-group {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    width: 100%;
-}
-
-/* Primary sign-in action */
-.pp-login-fields button[type="submit"],
-.pp-login-fields input[type="submit"],
-.pp-login-fields .formbutton-success {
-    display: block;
-    width: 100%;
-    min-height: 46px;
-    margin: 8px 0 0;
-    padding: 11px 18px;
-    background: #2563eb;
-    border: 1px solid #2563eb;
-    border-radius: 9px;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 700;
-    text-align: center;
-    float: none;
-}
-
-/* Password recovery link */
-.pp-login-fields a[href*="password"],
-.pp-login-fields a[href*="pw_lost"],
-.pp-login-fields a[href*="lost"] {
-    display: block;
-    width: fit-content;
-    max-width: 100%;
-    margin: 14px 0 0 auto;
-    padding: 3px 0;
-    background: transparent;
-    border: 0;
-    color: #2563eb;
-    font-size: 13px;
-    font-weight: 600;
-    text-align: right;
-    text-decoration: none;
-    float: none;
-}
-
-.pp-login-fields a[href*="password"]:hover,
-.pp-login-fields a[href*="pw_lost"]:hover,
-.pp-login-fields a[href*="lost"]:hover {
-    color: #1d4ed8;
-    text-decoration: underline;
-}
-
-/* Avoid squeezing controls on phones */
-@media (max-width: 480px) {
-    .pp-login-fields button[type="submit"],
-    .pp-login-fields input[type="submit"],
-    .pp-login-fields .formbutton-success {
-        width: 100%;
-    }
-}
-
-/* =========================================
-   PlazaPanel 0.9.8 — Login action layout
-   ========================================= */
-
-/* ISPConfig places both actions inside .right */
-.pp-login-fields form fieldset > .right {
-    float: none !important;
-    display: flex !important;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    width: 100%;
-    margin: 18px 0 0;
-    padding: 0;
-}
-
-/* Actual login submit input */
-.pp-login-fields form input[type="submit"].formbutton-default {
-    display: block !important;
-    width: 100% !important;
-    min-height: 46px;
-    margin: 0 !important;
-    padding: 12px 18px;
-    background: #2563eb !important;
-    border: 1px solid #2563eb !important;
-    border-radius: 9px;
-    color: #ffffff !important;
-    font-size: 14px;
-    font-weight: 700;
-    text-align: center;
-    box-shadow: none;
-    cursor: pointer;
-    float: none !important;
-}
-
-.pp-login-fields form input[type="submit"].formbutton-default:hover {
-    background: #1d4ed8 !important;
-    border-color: #1d4ed8 !important;
-}
-
-/* Actual password-reset button */
-.pp-login-fields form button[type="button"][onclick*="password_reset.php"] {
-    display: block !important;
-    align-self: center;
-    width: auto !important;
-    min-height: 38px;
-    margin: 0 !important;
-    padding: 6px 12px !important;
-    background: transparent !important;
-    border: 0 !important;
-    border-radius: 7px;
-    color: #2563eb !important;
-    font-size: 13px;
-    font-weight: 600;
-    text-align: center;
-    text-decoration: none;
-    box-shadow: none !important;
-    float: none !important;
-}
-
-.pp-login-fields form button[type="button"][onclick*="password_reset.php"]:hover {
-    background: #eff6ff !important;
-    color: #1d4ed8 !important;
-    text-decoration: underline;
-}
-
-/* Maintain visible keyboard focus */
-.pp-login-fields form input[type="submit"]:focus-visible,
-.pp-login-fields form button[type="button"]:focus-visible {
-    outline: 3px solid #93c5fd !important;
-    outline-offset: 3px;
 }
