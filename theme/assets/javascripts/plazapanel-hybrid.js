@@ -1192,3 +1192,302 @@
     initSparseTreatment();
   }
 })();
+
+/*
+ * PlazaPanel 2.2.10 — "More" overflow menu for the top-bar main nav.
+ *
+ * Why JS, not just CSS: the admin top nav is 9 module pills needing
+ * ~905px at full size, but after the mid-width compression the slot
+ * only has ~570px at 1280px and ~380px at 1024px (viewport minus the
+ * 240px sidebar, logo group and header actions). No amount of
+ * shrinking keeps 9 labelled pills in that space, and a horizontally
+ * scrolling nav hides modules without any affordance. So the script
+ * measures the row and moves overflowing links — last first, never
+ * the active module — into a "More" dropdown until the row fits, and
+ * moves them back when space returns (resize, sidebar collapse).
+ * The menu is appended to <body> and position:fixed (placed from the
+ * button's rect) so no ancestor overflow can clip it. ISPConfig binds
+ * data-capp / data-load-content clicks at document level, so links
+ * moved into the menu keep working exactly as they do in the bar.
+ * On mobile (<=991px) the topnav lives in the drawer, which shows
+ * the full vertical list: the links are restored and the More
+ * control is removed. Without JS the slot keeps overflow-x:auto, so
+ * the menu degrades to a scrollable row instead of breaking.
+ *
+ * The active module is never moved into the menu, so the current
+ * section is always visible in the bar itself.
+ */
+(function () {
+  "use strict";
+
+  var MQ = "(max-width: 991px)";
+  var moreWrap = null;
+  var moreBtn = null;
+  var moreMenu = null;
+  var resizeTimer = null;
+  var applying = false;
+  /* Canonical module order (the nav's DOM order when whole). The
+     active link never moves, so a naive restore (menu links back
+     before the More control, in menu order) would leave the active
+     link ahead of links that precede it — e.g. Dashboard, Sites,
+     Client after a mobile round-trip. Restoring in navOrder keeps
+     the bar order stable across resizes and drawer round-trips. */
+  var navOrder = null;
+
+  function isDesktop() {
+    return !window.matchMedia(MQ).matches;
+  }
+  function getTopnav() {
+    return document.getElementById("topnav-container");
+  }
+  function getDesktopSlot() {
+    return document.getElementById("pp-topnav-desktop-slot");
+  }
+  function getNav() {
+    var topnav = getTopnav();
+    return topnav ? topnav.querySelector("#main-navigation") : null;
+  }
+  function getToggle() {
+    return document.getElementById("pp-sidebar-toggle");
+  }
+
+  function closeMenu(refocus) {
+    if (!moreMenu || moreMenu.hasAttribute("hidden")) return;
+    moreMenu.setAttribute("hidden", "");
+    if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+    if (refocus && moreBtn) moreBtn.focus();
+  }
+
+  function placeMenu() {
+    if (!moreBtn || !moreMenu) return;
+    var r = moreBtn.getBoundingClientRect();
+    var menuW = moreMenu.offsetWidth || 210;
+    var menuH = moreMenu.offsetHeight || 200;
+    var left = r.left;
+    if (left + menuW > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - 12 - menuW);
+    }
+    var top = r.bottom + 6;
+    if (top + menuH > window.innerHeight - 12) {
+      top = Math.max(12, r.top - 6 - menuH);
+    }
+    moreMenu.style.left = Math.round(left) + "px";
+    moreMenu.style.top = Math.round(top) + "px";
+  }
+
+  function toggleMenu() {
+    if (!moreMenu || !moreBtn) return;
+    if (moreMenu.hasAttribute("hidden")) {
+      moreMenu.removeAttribute("hidden");
+      moreBtn.setAttribute("aria-expanded", "true");
+      placeMenu();
+    } else {
+      closeMenu(false);
+    }
+  }
+
+  function buildMore(nav) {
+    if (moreWrap && moreWrap.parentElement === nav && moreBtn && moreMenu && moreMenu.parentElement) return;
+    /* The nav was refilled (or this is the first run): rebuild the
+       control. Stale menu links belong to the old nav and are dropped;
+       the fresh nav carries fresh links. */
+    if (moreWrap && moreWrap.parentElement) moreWrap.parentElement.removeChild(moreWrap);
+    if (moreMenu) {
+      while (moreMenu.firstChild) moreMenu.removeChild(moreMenu.firstChild);
+    } else {
+      moreMenu = document.createElement("div");
+      moreMenu.className = "pp-more-menu";
+      moreMenu.setAttribute("hidden", "");
+      moreMenu.addEventListener("click", function (event) {
+        if (event.target.closest("a")) closeMenu(false);
+      });
+      document.body.appendChild(moreMenu);
+    }
+    moreWrap = document.createElement("div");
+    moreWrap.className = "pp-more-wrap pp-more-hidden";
+    moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "pp-more-btn";
+    moreBtn.setAttribute("aria-expanded", "false");
+    moreBtn.setAttribute("aria-haspopup", "true");
+    moreBtn.innerHTML = '<span>More</span><span class="pp-more-chevron" aria-hidden="true">&#9662;</span>';
+    moreBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      toggleMenu();
+    });
+    moreWrap.appendChild(moreBtn);
+    nav.appendChild(moreWrap);
+    /* Capture the canonical order now, while the nav is whole (the
+       menu is empty at this point: first run, after a refill, or
+       after a mobile teardown that restored the links). */
+    if (!moreMenu || moreMenu.children.length === 0) {
+      navOrder = Array.prototype.slice.call(nav.querySelectorAll(":scope > a"));
+    }
+  }
+
+  function setMoreVisible(visible) {
+    if (!moreWrap) return;
+    moreWrap.classList.toggle("pp-more-hidden", !visible);
+    if (!visible) closeMenu(false);
+  }
+
+  /* Move every overflowed link back into the nav, in canonical
+     (navOrder) order — not just menu order, which would strand the
+     never-moved active link ahead of its predecessors. Stale nodes
+     (from a refilled nav) are skipped; any link not in navOrder is
+     appended before the control as a fallback. */
+  function restoreAllLinks(nav) {
+    if (!moreMenu || !moreWrap) return;
+    var i, el;
+    if (navOrder) {
+      for (i = 0; i < navOrder.length; i++) {
+        el = navOrder[i];
+        if (el.parentElement === nav || el.parentElement === moreMenu) {
+          nav.insertBefore(el, moreWrap);
+        }
+      }
+    }
+    while (moreMenu.firstChild) {
+      nav.insertBefore(moreMenu.firstChild, moreWrap);
+    }
+  }
+
+  /* Remove the More control. When restore is true (mobile/drawer
+     path) the overflowed links belong to the CURRENT nav and go back
+     into it, in order, before the control is removed — dropping them
+     would lose modules from the drawer. When restore is false (the
+     nav was refilled: the observer path) the menu holds STALE links
+     from the old nav, which the fresh nav already replaces, so they
+     are dropped instead. */
+  function teardownMore(restore) {
+    var nav = getNav();
+    if (restore && nav) restoreAllLinks(nav);
+    if (moreWrap && moreWrap.parentElement) moreWrap.parentElement.removeChild(moreWrap);
+    moreWrap = null;
+    moreBtn = null;
+    if (moreMenu) {
+      while (moreMenu.firstChild) moreMenu.removeChild(moreMenu.firstChild);
+      moreMenu.setAttribute("hidden", "");
+    }
+    if (!restore) navOrder = null; /* refill: the order snapshot is stale */
+  }
+
+  function applyOverflow() {
+    if (applying) return;
+    var nav = getNav();
+    var topnav = getTopnav();
+    var slot = getDesktopSlot();
+    if (!nav || !topnav || !slot) return;
+    /* Mobile / drawer: the full list shows vertically; no More menu.
+       Restore the overflowed links into the nav first. */
+    if (!isDesktop() || topnav.parentElement !== slot) {
+      teardownMore(true);
+      return;
+    }
+    applying = true;
+    try {
+      buildMore(nav);
+      closeMenu(false);
+      restoreAllLinks(nav);
+      /* Measure the nav's content width against the SLOT's visible
+         width: horizontal-nav.css sizes the nav with width:max-content
+         (see the CSS override above), so nav.clientWidth equals its
+         content width and can never report overflow — the slot is the
+         element that is actually constrained. */
+      var avail = slot.clientWidth;
+      if (nav.scrollWidth <= avail) {
+        setMoreVisible(false);
+        return;
+      }
+      setMoreVisible(true);
+      var guard = 0;
+      while (nav.scrollWidth > avail && guard++ < 50) {
+        var links = Array.prototype.slice.call(nav.querySelectorAll(":scope > a"));
+        var moved = false;
+        var i;
+        for (i = links.length - 1; i >= 0; i--) {
+          if (links[i].classList.contains("active")) continue;
+          /* Insert at the front of the menu so it stays in original
+             order as links are moved last-first. */
+          moreMenu.insertBefore(links[i], moreMenu.firstChild);
+          moved = true;
+          break;
+        }
+        if (!moved) break; /* only the active link + More remain */
+      }
+      setMoreVisible(moreMenu.children.length > 0);
+      /* If it still overflows (only active + More visible), the slot's
+         overflow-x:auto is the backstop — nothing is lost. */
+    } finally {
+      applying = false;
+    }
+  }
+
+  function initMoreMenu() {
+    var topnav = getTopnav();
+    if (!topnav) return; /* logged out: no top nav in the DOM */
+
+    applyOverflow();
+
+    /* ISPConfig fills #topnav-container via AJAX after this script
+       runs; the fill replaces #main-navigation, so watch the
+       container itself (subtree:false — our own moves inside the nav
+       must not re-trigger). */
+    if (window.MutationObserver) {
+      var topnavObserver = new MutationObserver(function () {
+        teardownMore(false);
+        applyOverflow();
+      });
+      topnavObserver.observe(topnav, { childList: true, subtree: false });
+    }
+
+    var debounce = function () {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(function () {
+        closeMenu(false);
+        applyOverflow();
+      }, 120);
+    };
+    window.addEventListener("resize", debounce);
+    if (window.matchMedia(MQ).addEventListener) {
+      window.matchMedia(MQ).addEventListener("change", function () {
+        closeMenu(false);
+        applyOverflow();
+      });
+    } else if (window.matchMedia(MQ).addListener) {
+      window.matchMedia(MQ).addListener(function () {
+        closeMenu(false);
+        applyOverflow();
+      });
+    }
+    /* Sidebar collapse changes the bar width. */
+    var toggle = getToggle();
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        window.setTimeout(function () { applyOverflow(); }, 60);
+      });
+    }
+    /* Icon font load changes pill widths; re-measure once it arrives. */
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { applyOverflow(); });
+    }
+    window.addEventListener("load", function () { applyOverflow(); });
+    /* A scroll would leave the fixed menu behind its button. */
+    window.addEventListener("scroll", function () { closeMenu(false); }, true);
+    document.addEventListener("click", function (event) {
+      if (!moreMenu || moreMenu.hasAttribute("hidden")) return;
+      if (moreBtn && moreBtn.contains(event.target)) return;
+      if (moreMenu.contains(event.target)) return;
+      closeMenu(false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") closeMenu(true);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initMoreMenu);
+  } else {
+    initMoreMenu();
+  }
+})();

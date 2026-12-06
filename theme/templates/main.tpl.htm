@@ -18,7 +18,7 @@
   <link rel='shortcut icon' href='/themes/<tmpl_var name='current_theme'>/assets/favicon/favicon.ico'>
   <meta name='msapplication-TileColor' content='#cc151c'>
   <meta name='msapplication-config' content='/themes/<tmpl_var name='current_theme'>/assets/favicon/browserconfig.xml'>
-  <meta name='theme-color' content='#cc151c'>
+  <meta name='theme-color' content='#0d3b36'>
 
   <link rel='stylesheet' href='themes/<tmpl_var name='current_theme'>/assets/stylesheets/bootstrap.min.css' />
   <link rel='stylesheet' href='themes/<tmpl_var name='current_theme'>/assets/stylesheets/fonts.min.css' />
@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-navigation-polish.css?v=1.0.0" />
   <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-overrides.css?v=1.0.2" />
   <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-compact-nav.css?v=3" />
-  <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-hybrid.css?v=2.2.9" />
+  <link rel="stylesheet" href="themes/<tmpl_var name='current_theme'>/assets/stylesheets/plazapanel-hybrid.css?v=2.2.10" />
 </head>
 
 <body>
@@ -109,6 +109,8 @@
                 <button type="button"
                         id="logout-button"
                         class="btn pp-header-logout"
+                        title="<tmpl_var name='logout_txt'>"
+                        aria-label="<tmpl_var name='logout_txt'>"
                         data-load-content="login/logout.php">
                   <span class="glyphicon glyphicon-log-out" aria-hidden="true"></span>
                   <span><tmpl_var name="logout_txt"></span>
@@ -201,7 +203,7 @@
 	});
   //-->
   </script>
-  <script src="themes/<tmpl_var name='current_theme'>/assets/javascripts/plazapanel-hybrid.js?v=2.2.9"></script>
+  <script src="themes/<tmpl_var name='current_theme'>/assets/javascripts/plazapanel-hybrid.js?v=2.2.10"></script>
   <script src="themes/<tmpl_var name='current_theme'>/assets/javascripts/plazapanel-navigation-polish.js?v=1.0.0"></script>
 </body>
 

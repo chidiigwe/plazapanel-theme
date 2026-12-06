@@ -1808,3 +1808,436 @@
   #pageContent .page-header h1 { font-size: 21px !important; }
   #pageContent.pp-sparse { padding: 20px 16px !important; }
 }
+
+/* ==========================================================================
+ * PlazaPanel 2.2.10 — "Harbour teal" colour scheme + single-row top bar
+ * at mid-size widths. Dec 6, 2026.
+ *
+ * COLOUR — the old palette was slate-navy (#0f172a/#1e293b) with a royal
+ * blue accent (#2563eb) and a stock-ISPConfig red "P" mark (#cc151c).
+ * The new scheme is deep teal + warm amber, so PlazaPanel reads as its
+ * own product at a glance and shares nothing with stock ISPConfig's
+ * red/blue:
+ *   sidebar/ink   #07231f (deep teal-black) -> #0d3b36 (deep teal)
+ *   hover         #134e4a (teal-800)      section text #99f6e4 (teal-200)
+ *   primary       #0f766e (teal-700)      bright accent #0d9488 (teal-600)
+ *   primary hover #115e59 (teal-800)      light tile #ccfbf1 (teal-100)
+ *   pale wash     #f0fdfa (teal-50)       chevron #2dd4bf (teal-400)
+ *   focus/light   #5eead4 (teal-300)      brand mark #d97706 (amber-600)
+ *   content bg    #f2f5f4                 headings ink #122e2a
+ * Contrast (white text): #0f766e 5.0:1, #115e59 6.5:1 — AA for normal
+ * text. #0d9488 (3.9:1) is used only for large text (strip values),
+ * icons and decorative borders, never for small body text. The amber
+ * mark is a large bold glyph (3.5:1, large-text threshold 3:1).
+ * Success/warning/danger keep their semantic colours (green/amber/red).
+ *
+ * Mechanism: the bundle + overrides stylesheets drive their primary
+ * buttons, links and focus rings from :root tokens (--pp-primary,
+ * --pp-primary-dark/hover, --pp-navy, --pp-background, --pp-sidebar,
+ * --pp-accent). The hybrid stylesheet loads last, so redefining those
+ * tokens here recolors every var-based element theme-wide, including
+ * the login page. The hybrid's own hardcoded hex rules are overridden
+ * below with matching selectors.
+ *
+ * TOP BAR — root cause of the 189px bar at 1024/1280px (measured in
+ * real Chrome, 9-item admin nav): plazapanel-header.css sets
+ *   #inner-wrapper > .clear:has(> #headerbar) { flex-wrap: wrap; ... }
+ * and the hybrid never overrode flex-wrap, so at >=992px the bar's
+ * three children (logo group / nav slot / headerbar) wrapped into
+ * three rows (44px + 54px + 50px + gaps = 189px). The nav itself was
+ * already a single row. Fix: flex-wrap:nowrap + min-height:0 on the
+ * bar, min-height:0 on the desktop nav container (compact-nav.css
+ * forces 54px there while the pills are 36px), and a JS "More"
+ * overflow menu (hybrid.js v2.2.10) that moves overflowing module
+ * links into a dropdown — the only approach that fits a 9-item menu
+ * in 784px (1024px viewport) without clipping anything. Mid-width
+ * compression (<=1400px: search 160px, username hidden, logout
+ * icon-only; <=1100px: logo mark only) maximises the visible modules.
+ * ========================================================================== */
+
+/* ---- 1. Palette tokens (hybrid loads last, so these win) ---- */
+:root {
+  --pp-hybrid-navy: #07231f;
+  --pp-hybrid-navy-2: #0d3b36;
+  --pp-hybrid-navy-3: #134e4a;
+  --pp-hybrid-accent: #0f766e;
+  --pp-hybrid-bg: #f2f5f4;
+  --pp-primary: #0f766e;
+  --pp-primary-dark: #115e59;
+  --pp-primary-hover: #115e59;
+  --pp-navy: #122e2a;
+  --pp-background: #f2f5f4;
+  --pp-text: #162e2a;
+  --pp-sidebar: #0d3b36;
+  --pp-sidebar-hover: #134e4a;
+  --pp-accent: #0d9488;
+}
+
+/* ---- 2. Sidebar: deep teal gradient, teal section headers ---- */
+#pp-sidebar {
+  background: linear-gradient(180deg, #07231f 0%, #0d3b36 100%) !important;
+}
+.pp-sidebar-brand .pp-mark {
+  background: #d97706 !important;
+}
+.pp-sidebar-brand .pp-word-panel { color: #5eead4 !important; }
+#pp-sidebar #sidebar header {
+  background: #134e4a !important; color: #99f6e4 !important;
+  border: 1px solid #155e56 !important; border-left: 3px solid #2dd4bf !important;
+}
+#pp-sidebar #sidebar header a { color: #99f6e4 !important; }
+#pp-sidebar #sidebar #sub-navigation li a:hover { background: #155e56 !important; }
+#pp-sidebar #sidebar .pp-news-toggle {
+  background: #134e4a !important; color: #99f6e4 !important;
+  border: 1px solid #155e56 !important;
+}
+#pp-sidebar #sidebar .pp-news-toggle:hover { background: #155e56 !important; color: #fff !important; }
+#pp-sidebar .pp-modules-toggle {
+  background: #134e4a !important; color: #99f6e4 !important;
+  border: 1px solid #155e56 !important;
+}
+#pp-sidebar .pp-modules-toggle:hover { background: #155e56 !important; color: #fff !important; }
+body.pp-menu-open #pp-mobile-overlay {
+  background: rgba(7, 35, 31, .5) !important;
+}
+#pp-mobile-overlay {
+  background: rgba(7, 35, 31, .5) !important;
+}
+
+/* ---- 3. Top bar: logo, toggles, nav pills ---- */
+.pp-topbar-left #logo a { color: #122e2a !important; }
+.pp-topbar-left #logo .pp-mark {
+  background: #d97706 !important;
+}
+.pp-topbar-left #logo .pp-word-panel { color: #0d9488 !important; }
+#pp-sidebar-toggle:hover { background: #f0fdfa !important; color: #0f766e !important; }
+#pp-topnav-desktop-slot #main-navigation > a:hover:not(.active) {
+  background: #f0fdfa !important; color: #0f766e !important;
+}
+#inner-wrapper > .clear:has(> #headerbar) {
+  box-shadow: 0 2px 8px rgba(7, 35, 31, .04) !important;
+}
+
+/* ---- 4. Headings + section labels ---- */
+#pageContent h1, #pageContent h2 { color: #122e2a !important; }
+#pageContent .page-header h1 { color: #122e2a !important; }
+#pageContent h2 { color: #122e2a !important; }
+#pageContent h3 { color: #122e2a !important; }
+#pageContent p.fieldset-legend {
+  background: #e6f7f3 !important;
+  border-left: 3px solid #0d9488 !important;
+  color: #134e4a !important;
+}
+
+/* ---- 5. Dashboard: section heads, cards, strip, server info ---- */
+#pageContent .pp-dash-section-head {
+  background: #0d3b36 !important;
+}
+#pageContent .pp-dash-section-head:hover {
+  background: #134e4a !important;
+}
+#pageContent .pp-dash-section-head:focus-visible {
+  outline: 3px solid #5eead4 !important;
+}
+#pageContent .pp-dash-head-icon {
+  color: #5eead4 !important;
+}
+#pageContent .pp-dash-section {
+  box-shadow: 0 3px 12px rgba(7, 35, 31, .035) !important;
+}
+#pageContent ul.modules > li:not(.pp-quick) .icon,
+#pageContent ul.modules > li:not(.pp-quick) [class^="icon-"],
+#pageContent ul.modules > li:not(.pp-quick) [class*=" icon-"] {
+  background: #ccfbf1 !important;
+  color: #0f766e !important;
+}
+#pageContent ul.modules > li:not(.pp-quick) .title {
+  color: #122e2a !important;
+}
+#pageContent ul.modules > li:not(.pp-quick):hover {
+  border-color: #99f6e4 !important;
+  box-shadow: 0 8px 20px rgba(13, 148, 136, .12) !important;
+}
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a > span.fa {
+  background: #ccfbf1 !important;
+  color: #0f766e !important;
+}
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a > .pp-quick-title {
+  color: #122e2a !important;
+}
+#pageContent ul.modules.pp-dash-grid > li.pp-quick:hover {
+  border-color: #99f6e4 !important;
+  box-shadow: 0 8px 20px rgba(13, 148, 136, .12) !important;
+}
+#pageContent .pp-strip-value {
+  color: #0f766e !important;
+}
+#pageContent .pp-strip-icon {
+  background: #ccfbf1 !important;
+  color: #0f766e !important;
+}
+#pageContent a.pp-strip-card:hover {
+  border-color: #99f6e4 !important;
+  box-shadow: 0 8px 20px rgba(13, 148, 136, .12) !important;
+}
+#pageContent .pp-serverinfo-head {
+  background: #0d3b36 !important;
+}
+#pageContent .pp-serverinfo-head:hover { background: #134e4a !important; }
+#pageContent .pp-serverinfo-head:focus-visible {
+  outline: 3px solid #5eead4 !important;
+}
+#pageContent .pp-serverinfo-head-icon {
+  color: #5eead4 !important;
+}
+#pageContent .pp-serverinfo-fill {
+  background: #0d9488 !important;
+}
+
+/* ---- 6. Primary buttons + focus rings (belt & braces on top of the
+ * :root token redefinition: the bundle hardcodes #2563eb in one
+ * #pageContent .btn-primary rule, and both focus-ring rules hardcode
+ * the blue rgba. These overrides make the result independent of the
+ * var chain. Danger buttons keep their semantic red. ---- */
+#pageContent .btn-primary,
+#pageContent .formbutton-success,
+#pageContent .btn-success {
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+}
+#pageContent .btn-primary:hover,
+#pageContent .btn-primary:focus,
+#pageContent .formbutton-success:hover,
+#pageContent .formbutton-success:focus,
+#pageContent .btn-success:hover,
+#pageContent .btn-success:focus {
+  background: #115e59 !important;
+  border-color: #115e59 !important;
+}
+.btn-primary {
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+}
+.btn-primary:hover,
+.btn-primary:focus {
+  background: #115e59 !important;
+  border-color: #115e59 !important;
+}
+.form-control:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, .14) !important;
+}
+#pageContent .form-control:focus,
+#pageContent input:focus,
+#pageContent select:focus,
+#pageContent textarea:focus {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, .14) !important;
+}
+
+/* ---- 7. Loading indicator shadow ---- */
+#ajaxloader {
+  box-shadow: 0 10px 30px rgba(7, 35, 31, 0.18) !important;
+}
+
+/* ---- 8. Resource strip values at narrow desktop widths (992-1199px)
+ * Pre-existing clip, visible in the v2.2.9 before-shots at 1024px:
+ * the 4 strip cards are ~170px wide there, the value is
+ * white-space:nowrap, so "3.9G / 576G" runs under the icon tile.
+ * v2.2.6 allowed wrapping at <=991px; extend the same treatment to
+ * 1199px so the value wraps instead of clipping. ---- */
+@media (min-width: 992px) and (max-width: 1199px) {
+  #pageContent .pp-strip-value {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
+/* ==========================================================================
+ * 2.2.10 — Top bar: single row at every desktop width.
+ * --------------------------------------------------------------------------
+ * Root cause (measured, real Chrome): plazapanel-header.css sets
+ * flex-wrap:wrap on #inner-wrapper > .clear:has(> #headerbar) and the
+ * hybrid never overrode it, so the three top-bar children wrapped into
+ * three rows at 1024/1280px (189px tall). The nav itself was one row.
+ * Also: compact-nav.css forces min-height:54px on #topnav-container
+ * while the pills are 36px, and header.css forces min-height:74px on
+ * the bar itself — both floors are removed here so the bar is one slim
+ * row (~56px). The "More" overflow menu (hybrid.js v2.2.10) moves
+ * overflowing module links into a dropdown; the slot keeps
+ * overflow-x:auto as a backstop if JS fails.
+ * ========================================================================== */
+@media (min-width: 992px) {
+  #inner-wrapper > .clear.pp-topbar {
+    flex-wrap: nowrap !important;
+    min-height: 0 !important;
+  }
+  /* The sticky top-bar rule (header.css) sets padding 8px 24px
+     !important and wins over the hybrid's 6px 16px on specificity
+     (its :has(#headerbar) counts an extra ID). This selector adds
+     .pp-topbar to outrank it, so the bar's edges line up with the
+     content below (the v2.2.3 intent, which never actually applied). */
+  #inner-wrapper > .clear:has(> #headerbar).pp-topbar {
+    padding: 6px 16px !important;
+  }
+  /* Slim nav container: pills are 36px, not 54px. Desktop slot only —
+     the drawer copy keeps its own padding/min-height. */
+  #pp-topnav-desktop-slot #topnav-container {
+    min-height: 0 !important;
+  }
+  /* Constrain the nav to the slot: horizontal-nav.css sets
+     width:max-content on #main-navigation, so the nav sized to its
+     content (905px) and never reported overflow — the slot scrolled
+     instead and the "More" measurement never fired. width:100% makes
+     the nav a normal constrained flex row (scoped to the desktop
+     slot; the drawer copy is untouched). */
+  #pp-topnav-desktop-slot #main-navigation {
+    width: 100% !important;
+  }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-actions {
+    flex-wrap: nowrap !important;
+  }
+  /* The header actions must not shrink: before this, the 905px nav
+     squeezed the search input to ~27px at 1024px. The nav (via the
+     "More" menu) is the flexible part now; the actions keep their
+     size and the search stays usable. */
+  /* #headerbar is display:flex, and its box measured 12px taller than
+     its only child (the actions row) at every width — a flex-container
+     quirk of the element itself (not a strut: line-height/font-size 0
+     made no difference; display:block removed exactly the 12px).
+     As a flex *item* of the top bar it still sizes by content, so
+     block layout here is safe and the bar drops to ~52px. The
+     account link loses its 6px padding (avatar 38px, actions 40px)
+     for the same reason. Desktop only; mobile keeps display:flex. */
+  #inner-wrapper > .clear.pp-topbar #headerbar {
+    flex-shrink: 0 !important;
+    display: block !important;
+  }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-account {
+    padding: 0 !important;
+  }
+
+  /* Mid-width compression: shrink the right-hand group first so more
+     module pills stay visible before the "More" menu takes over. */
+  @media (max-width: 1400px) {
+    #searchform.pp-header-search { flex-basis: 160px !important; width: 160px !important; }
+    .pp-header-username { display: none !important; }
+    #logout-button.pp-header-logout span:last-child { display: none !important; }
+    #logout-button.pp-header-logout {
+      padding-left: 12px !important; padding-right: 12px !important;
+    }
+  }
+  /* Narrow desktop: the P mark alone is the logo (same treatment as
+     phones <=480px). Frees ~110px for the menu at 1024px. */
+  @media (max-width: 1100px) {
+    .pp-topbar-left #logo a span:not(.pp-mark) { display: none !important; }
+  }
+}
+
+/* ---- "More" overflow menu (built by hybrid.js v2.2.10) ----
+   The wrapper is the last flex child of #main-navigation in the
+   desktop slot. The dropdown itself is appended to <body> and
+   position:fixed (placed by JS from the button's rect), so no
+   ancestor overflow can clip it. ISPConfig binds data-capp /
+   data-load-content clicks at document level, so links moved into
+   the menu keep working exactly as they do in the bar. */
+#pp-topnav-desktop-slot #main-navigation > .pp-more-wrap {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#pp-topnav-desktop-slot #main-navigation > .pp-more-wrap.pp-more-hidden {
+  display: none !important;
+}
+#pp-topnav-desktop-slot #main-navigation > .pp-more-wrap > .pp-more-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 8px 12px !important;
+  margin: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #334155 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+#pp-topnav-desktop-slot #main-navigation > .pp-more-wrap > .pp-more-btn:hover {
+  background: #f0fdfa !important; color: #0f766e !important;
+}
+#pp-topnav-desktop-slot #main-navigation > .pp-more-wrap > .pp-more-btn[aria-expanded="true"] {
+  background: #f0fdfa !important; color: #0f766e !important;
+}
+#pp-topnav-desktop-slot #main-navigation > .pp-more-wrap > .pp-more-btn .pp-more-chevron {
+  font-size: 10px !important;
+  transition: transform .18s ease;
+}
+#pp-topnav-desktop-slot #main-navigation > .pp-more-wrap > .pp-more-btn[aria-expanded="true"] .pp-more-chevron {
+  transform: rotate(180deg);
+}
+.pp-more-menu {
+  position: fixed !important;
+  z-index: 1050 !important;
+  min-width: 210px !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: min(70vh, 480px) !important;
+  overflow-y: auto !important;
+  padding: 6px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 32px rgba(7, 35, 31, .16) !important;
+}
+.pp-more-menu[hidden] { display: none !important; }
+.pp-more-menu > a {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 9px 12px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: #334155 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+.pp-more-menu > a > div {
+  display: flex !important; align-items: center !important; gap: 8px !important;
+  padding: 0 !important; margin: 0 !important;
+}
+.pp-more-menu > a .icon,
+.pp-more-menu > a i {
+  width: 18px !important; height: 18px !important;
+  font-size: 16px !important; line-height: 18px !important;
+  text-align: center !important; flex-shrink: 0;
+}
+.pp-more-menu > a .title {
+  font-size: 13px !important; line-height: 1.3 !important; padding: 0 !important;
+}
+.pp-more-menu > a:hover { background: #f0fdfa !important; color: #0f766e !important; }
+.pp-more-menu > a.active { background: #0f766e !important; color: #fff !important; }
+/* The drawer shows the full module list; the More control never appears
+   there (JS restores the links and removes the wrapper on mobile, and
+   this hides it even if JS has not run yet). */
+@media (max-width: 991px) {
+  .pp-more-wrap { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pp-topnav-desktop-slot #main-navigation > .pp-more-wrap > .pp-more-btn .pp-more-chevron { transition: none !important; }
+}
