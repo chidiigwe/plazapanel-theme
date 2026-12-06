@@ -1679,3 +1679,132 @@
   z-index: 2000 !important;
   pointer-events: none !important;
 }
+
+/* ==========================================================================
+ * PlazaPanel 2.2.9 — Polish pass: sparse pages, one heading scale,
+ * visible section labels, tighter vertical rhythm. Dec 6, 2026.
+ *
+ * Audit (real Chrome, rendered-template fixtures, desktop 1280 + 390px):
+ * - login-as dialog: white card 960x400 (min-height floor) around ~160px of
+ *   content -> 205px empty below the buttons (197px at 390px), plus 4 <br>
+ *   (~72px) of blank space above the text. Same class of problem on
+ *   delete-confirm pages (client-del: 175px empty at 1280px).
+ * - p.fieldset-legend section bars ("Tools", list name) are invisible on
+ *   every list page: stock ispconfig.css hides them (display:none) and the
+ *   bundle styles them as blue bars but never un-hides them.
+ * - Dashboard quick-link titles break mid-word ("Subdomai/ns"):
+ *   overflow-wrap:anywhere on a 73px-wide title.
+ * - Monitor <legend> renders as a 21px second title with a full-width
+ *   rule, the same visual weight as the 24px page h1.
+ * - h3 confirm questions render at 24px, identical to the page h1.
+ *
+ * Theme layer only: no PHP, no stock behaviour change. The sparse-card
+ * treatment is applied by plazapanel-hybrid.js (adds .pp-sparse); the
+ * file-manager pages are excluded by the JS (they contain .panel/table).
+ * ========================================================================== */
+
+/* ---- 1. The white content card: no 400px floor. Sparse pages shrink to
+ * their content instead of stretching into a vast empty card. Dense pages
+ * (lists, forms, dashboard) are taller than the old floor anyway. */
+#pageContent { min-height: 0 !important; }
+
+/* ---- 2. One heading scale inside #pageContent. ---- */
+#pageContent .page-header {
+  margin: 0 0 16px !important;
+  padding: 0 0 12px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+#pageContent .page-header h1 {
+  margin: 0 !important;
+  font-size: 24px !important;
+  line-height: 1.3 !important;
+  font-weight: 700 !important;
+  color: #17243a !important;
+}
+#pageContent h2 {
+  margin: 16px 0 12px !important;
+  font-size: 20px !important;
+  line-height: 1.3 !important;
+  font-weight: 700 !important;
+  color: #17243a !important;
+}
+#pageContent h3 {
+  margin: 0 0 10px !important;
+  font-size: 18px !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+  color: #17243a !important;
+}
+/* List-page description directly under the header. */
+#pageContent .page-header + p { margin-bottom: 12px !important; color: #475569; }
+/* <legend> section labels (e.g. Monitor "Refresh Interval"): a section
+ * label, not a second page title. */
+#pageContent legend {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: #334155 !important;
+  margin: 0 0 12px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid #e8edf3 !important;
+}
+
+/* ---- 3. Section labels: restore p.fieldset-legend. Stock ispconfig.css
+ * sets display:none; the bundle already styles these as blue section bars
+ * but never un-hides them, so list pages lost their "Tools" / list-name
+ * bars. Empty legends (some templates render an empty one) stay hidden. */
+#pageContent p.fieldset-legend {
+  display: block !important;
+  margin: 16px 0 12px !important;
+  padding: 9px 12px !important;
+  background: #eaf1fb !important;
+  border-left: 3px solid #2563eb !important;
+  border-radius: 6px !important;
+  color: #1e3a5f !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+#pageContent p.fieldset-legend:empty { display: none !important; }
+/* First legend has no gap above it. */
+#pageContent .page-header + p.fieldset-legend,
+#pageContent .page-header + p + p.fieldset-legend { margin-top: 0 !important; }
+
+/* ---- 4. Sparse confirm/notice pages: a constrained, centred card
+ * instead of a full-width mostly-empty one. JS adds .pp-sparse only when
+ * the page has no table/panel/tabs/modules/canvas and little content. */
+#pageContent.pp-sparse {
+  max-width: 640px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 24px !important;
+  font-size: 15px;
+  line-height: 1.6;
+}
+#pageContent.pp-sparse .wf_actions,
+#pageContent.pp-sparse > .clear { margin-top: 18px !important; }
+#pageContent.pp-sparse .btn { min-height: 40px; }
+
+/* ---- 5. Dashboard card titles must not break mid-word. "Subdomains"
+ * (one word, ~78px at 13px bold) broke as "Subdomai/ns" in the 74px-wide
+ * quick-link title (anchor padding 10px/side); 13px + normal wrapping +
+ * 6px side padding gives it 82px, so it fits on one line. */
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a > .pp-quick-title {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  font-size: 13px !important;
+}
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a {
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+}
+#pageContent ul.modules > li .title {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+/* ---- 6. Tighter vertical rhythm on forms. */
+#pageContent .form-group { margin-bottom: 12px !important; }
+
+@media (max-width: 991px) {
+  #pageContent .page-header h1 { font-size: 21px !important; }
+  #pageContent.pp-sparse { padding: 20px 16px !important; }
+}

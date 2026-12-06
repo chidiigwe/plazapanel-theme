@@ -1092,3 +1092,103 @@
     indicator.stop(true, true).hide();
   };
 })();
+
+/*
+ * PlazaPanel 2.2.9 — Sparse-content treatment + empty section labels.
+ *
+ * Problem: confirm/notice pages (login-as, delete confirms) render two
+ * lines of text inside the full-width #pageContent white card, which has
+ * a 400px min-height floor (bundle/shell CSS) — a vast, mostly empty card.
+ * CSS alone cannot tell a sparse page from a dense one, so this pass
+ * measures the rendered content and adds .pp-sparse (see the 2.2.9 CSS
+ * section: constrained 640px centred card, no min-height floor).
+ *
+ * A page is "sparse" only when ALL of these hold:
+ *   - no table, .panel, .content-tab-wrapper, ul.modules, canvas, iframe
+ *     (lists, forms, dashboard, monitor charts, file manager all excluded)
+ *   - no visible text/select/textarea input (only buttons, checkboxes,
+ *     radios and hidden inputs may be present)
+ *   - rendered content height <= 320px and visible text <= 800 chars
+ * Anything else keeps the full-width card untouched.
+ *
+ * Also in this pass, while we are here:
+ *   - leading <br> / blank text nodes at the top of a sparse page are
+ *     removed (login_as.php echoes four <br> before its text, ~72px of
+ *     blank space). Only on sparse pages, never on dense ones.
+ *   - p.fieldset-legend elements whose text is empty or whitespace-only
+ *     are hidden (some templates render an empty legend; the 2.2.9 CSS
+ *     restores the visible ones, and :empty alone misses whitespace).
+ * Idempotent: re-running on the same content is a no-op, so the
+ * MutationObserver (same pattern as the dashboard grouping above) cannot
+ * loop. No AJAX, no POST, no stock behaviour change.
+ */
+(function () {
+  var SPARSE_MAX_HEIGHT = 320;
+  var SPARSE_MAX_TEXT = 800;
+
+  function visibleText(el) {
+    return (el && el.textContent ? el.textContent : "").replace(/\s+/g, " ").trim();
+  }
+
+  function isSparse(pageContent) {
+    /* Dense content: never a sparse card. */
+    if (pageContent.querySelector("table, .panel, .content-tab-wrapper, ul.modules, canvas, iframe")) return false;
+    var inputs = pageContent.querySelectorAll("input, select, textarea");
+    for (var i = 0; i < inputs.length; i++) {
+      var t = (inputs[i].type || "").toLowerCase();
+      var tag = inputs[i].tagName.toLowerCase();
+      if (tag === "select" || tag === "textarea") return false;
+      if (tag === "input" && t !== "hidden" && t !== "checkbox" && t !== "radio" && t !== "button" && t !== "submit") return false;
+    }
+    if (visibleText(pageContent).length > SPARSE_MAX_TEXT) return false;
+    var cs = window.getComputedStyle(pageContent);
+    var contentHeight = pageContent.scrollHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    return contentHeight <= SPARSE_MAX_HEIGHT;
+  }
+
+  function stripLeadingBreaks(pageContent) {
+    var node = pageContent.firstChild;
+    while (node) {
+      var next = node.nextSibling;
+      if (node.nodeName === "BR") { pageContent.removeChild(node); }
+      else if (node.nodeType === 3 && !/\S/.test(node.nodeValue)) { pageContent.removeChild(node); }
+      else { break; }
+      node = next;
+    }
+  }
+
+  function hideEmptyLegends(pageContent) {
+    var legends = pageContent.querySelectorAll("p.fieldset-legend");
+    for (var i = 0; i < legends.length; i++) {
+      if (visibleText(legends[i]).length === 0) legends[i].style.display = "none";
+    }
+  }
+
+  function applySparseTreatment() {
+    var pageContent = document.getElementById("pageContent");
+    if (!pageContent) return;
+    hideEmptyLegends(pageContent);
+    var sparse = isSparse(pageContent);
+    if (sparse) stripLeadingBreaks(pageContent);
+    /* Re-check after stripping: removing the <br>s only shrinks content,
+       so a page that was sparse stays sparse. */
+    if (sparse) pageContent.classList.add("pp-sparse");
+    else pageContent.classList.remove("pp-sparse");
+  }
+
+  function initSparseTreatment() {
+    var pageContent = document.getElementById("pageContent");
+    if (!pageContent) return;
+    applySparseTreatment();
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(function () { applySparseTreatment(); });
+      observer.observe(pageContent, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSparseTreatment);
+  } else {
+    initSparseTreatment();
+  }
+})();
