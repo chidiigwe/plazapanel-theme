@@ -14,6 +14,13 @@
  * default: hybrid.js inserts a toggle button in front of its header and the
  * news list is hidden until the user expands it. Without JS the news list
  * simply shows as before.
+ *
+ * v2.2.4: mobile menu root-cause fix (stock responsive.min.css hides
+ * #sidebar below 670px — now re-declared inside the drawer), closed
+ * drawer is visibility:hidden + inert, drawer gets its own close button
+ * (the overlay covers the hamburger while open), and the sidebar
+ * collapse toggle works on every screen with its state kept across
+ * breakpoints.
  */
 (function () {
   "use strict";
@@ -54,19 +61,38 @@
         toggle.setAttribute("aria-label", value ? "Close navigation" : "Open navigation");
       }
       if (overlay) overlay.setAttribute("aria-hidden", String(!value));
-      if (sidebar) sidebar.setAttribute("aria-hidden", String(!value && mq.matches));
+      if (sidebar) {
+        sidebar.setAttribute("aria-hidden", String(!value && mq.matches));
+        /* Closed drawer on mobile: inert so its links can't be tabbed to
+           while it sits translated off-screen (CSS also hides it). */
+        if ("inert" in sidebar) sidebar.inert = Boolean(mq.matches && !value);
+      }
     }
 
     function setCollapsed(collapsed) {
-      document.body.classList.toggle("pp-sidebar-collapsed", Boolean(collapsed));
-      if (collapseBtn) collapseBtn.setAttribute("aria-expanded", String(!collapsed));
+      collapsed = Boolean(collapsed);
+      document.body.classList.toggle("pp-sidebar-collapsed", collapsed);
+      if (collapseBtn) {
+        collapseBtn.setAttribute("aria-expanded", String(!collapsed));
+        collapseBtn.textContent = collapsed ? "\u00bb" : "\u00ab";
+        collapseBtn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+        collapseBtn.setAttribute("title", collapsed ? "Expand sidebar" : "Collapse sidebar");
+      }
       try { localStorage.setItem("pp-sidebar-collapsed", collapsed ? "1" : "0"); } catch (e) {}
     }
 
     /* ---- Latest News: collapsed by default ---- */
+    /* v2.2.6 fix: the news <header>s live inside the inner
+       <div id="sidebar">, not in the <aside id="pp-sidebar"> this
+       script calls `sidebar`. The old code queried ":scope > header"
+       on the aside, found nothing, and Latest News never collapsed
+       (it stayed expanded in the user's photos). The collapsed
+       classes also belong on #sidebar (the CSS selectors are
+       `#pp-sidebar #sidebar.pp-news-collapsed ...`). */
+    var navSide = document.getElementById("sidebar");
     function setupNewsToggle() {
-      if (!sidebar) return;
-      var headers = sidebar.querySelectorAll(":scope > header");
+      if (!navSide) return;
+      var headers = navSide.querySelectorAll(":scope > header");
       var newsHeader = null;
       var i;
       for (i = 0; i < headers.length; i++) {
@@ -75,52 +101,133 @@
           break;
         }
       }
+      /* The news <ul> IS a #sub-navigation in the real sidenav
+         template, so `ul:not(#sub-navigation)` never hid it. Tag it
+         .pp-news-list so the v2.2.6 CSS can hide it when collapsed. */
+      var newsList = newsHeader ? newsHeader.nextElementSibling : null;
+      if (newsList && newsList.tagName === "UL") newsList.classList.add("pp-news-list");
       if (!newsHeader) {
         /* No news section in the current module: clear news state so
            submenu headers are never hidden by the news CSS. */
-        sidebar.classList.remove("pp-news-present", "pp-news-collapsed");
+        navSide.classList.remove("pp-news-present", "pp-news-collapsed");
         return;
       }
-      sidebar.classList.add("pp-news-present");
-      if (sidebar.querySelector(".pp-news-toggle")) {
-        if (!sidebar.classList.contains("pp-news-collapsed") &&
-            !sidebar.classList.contains("pp-news-expanded")) {
-          sidebar.classList.add("pp-news-collapsed");
+      navSide.classList.add("pp-news-present");
+      if (navSide.querySelector(".pp-news-toggle")) {
+        if (!navSide.classList.contains("pp-news-collapsed") &&
+            !navSide.classList.contains("pp-news-expanded")) {
+          navSide.classList.add("pp-news-collapsed");
         }
         return;
       }
-      sidebar.classList.add("pp-news-collapsed");
+      navSide.classList.add("pp-news-collapsed");
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pp-news-toggle";
       btn.setAttribute("aria-expanded", "false");
       btn.innerHTML = '<span>Latest News</span><span class="pp-news-chevron" aria-hidden="true">&#9656;</span>';
       btn.addEventListener("click", function () {
-        var collapsed = sidebar.classList.toggle("pp-news-collapsed");
+        var collapsed = navSide.classList.toggle("pp-news-collapsed");
         btn.setAttribute("aria-expanded", String(!collapsed));
+        try { window.localStorage.setItem("pp-news-collapsed", collapsed ? "1" : "0"); } catch (e) {}
       });
       newsHeader.parentNode.insertBefore(btn, newsHeader);
+    }
+
+    /* ---- Modules accordion (mobile drawer, v2.2.6) ----
+       ISPConfig only serves submenus for the CURRENT module
+       (nav.php?nav=side reads the session module; there is no
+       per-module submenu endpoint), so the drawer cannot show every
+       module's submenus at once. Instead the drawer now leads with
+       the current module's submenus (#sidebar, order 1 in CSS) and
+       the 8 top-level links sit below in a collapsible "Modules"
+       group. Default: collapsed when the sidebar has real submenu
+       items, expanded on the dashboard (where #sidebar is only
+       Latest News). A manual toggle is remembered in localStorage. */
+    var modulesManual = null;
+    try { modulesManual = window.localStorage.getItem("pp-mobile-modules-collapsed"); } catch (e) {}
+    var modulesBtn = null;
+    function modulesHasSubmenus() {
+      if (!sidebar) return false;
+      var lists = sidebar.querySelectorAll("#sub-navigation:not(.pp-news-list) li");
+      return lists.length > 0;
+    }
+    function applyModulesToggle() {
+      if (!sidebar || !modulesBtn) return;
+      var collapsed;
+      if (modulesManual !== null) collapsed = modulesManual === "1";
+      else collapsed = modulesHasSubmenus();
+      sidebar.classList.toggle("pp-topnav-collapsed", collapsed);
+      modulesBtn.setAttribute("aria-expanded", String(!collapsed));
+    }
+    function setupModulesToggle() {
+      if (!mobileSlot || mobileSlot.querySelector(".pp-modules-toggle")) { applyModulesToggle(); return; }
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pp-modules-toggle";
+      btn.setAttribute("aria-expanded", "true");
+      btn.innerHTML = '<span>Modules</span><span class="pp-modules-chevron" aria-hidden="true">&#9656;</span>';
+      btn.addEventListener("click", function () {
+        var collapsed = !sidebar.classList.contains("pp-topnav-collapsed");
+        sidebar.classList.toggle("pp-topnav-collapsed", collapsed);
+        btn.setAttribute("aria-expanded", String(!collapsed));
+        modulesManual = collapsed ? "1" : "0";
+        try { window.localStorage.setItem("pp-mobile-modules-collapsed", modulesManual); } catch (e) {}
+      });
+      mobileSlot.insertBefore(btn, mobileSlot.firstChild);
+      modulesBtn = btn;
+      applyModulesToggle();
+    }
+
+    /* In-drawer close button (mobile only, hidden by CSS on desktop):
+       #pp-mobile-overlay covers the whole viewport — including the top
+       bar — while the drawer is open, so the hamburger itself cannot be
+       tapped to close the drawer. The drawer gets its own close control;
+       overlay tap, ESC and link tap still close it too. */
+    function setupDrawerClose() {
+      if (!sidebar || sidebar.querySelector(".pp-sidebar-close")) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pp-sidebar-close";
+      btn.setAttribute("aria-label", "Close navigation");
+      btn.innerHTML = '<span class="pp-sidebar-close-label">Menu</span><span class="pp-sidebar-close-x" aria-hidden="true">&times;</span>';
+      btn.addEventListener("click", function () {
+        setOpen(false);
+        if (toggle) toggle.focus();
+      });
+      sidebar.insertBefore(btn, sidebar.firstChild);
     }
 
     /* Re-apply the news toggle whenever ISPConfig replaces #sidebar
        content (module change reloads nav.php?nav=side). The duplicate
        guard in setupNewsToggle prevents re-inserting the button. */
-    if (sidebar && window.MutationObserver) {
+    /* v2.2.6 fix: ISPConfig fills #sidebar via innerHTML, so the
+       observer must watch that element (childList), not the aside
+       with subtree:false — the old observer never fired for nav
+       fills, which is why the news toggle also never appeared after
+       a module switch. */
+    var navSideEl = document.getElementById("sidebar");
+    if (navSideEl && window.MutationObserver) {
       var sidebarObserver = new MutationObserver(function () {
         setupNewsToggle();
+        applyModulesToggle();
       });
-      sidebarObserver.observe(sidebar, { childList: true, subtree: false });
+      sidebarObserver.observe(navSideEl, { childList: true, subtree: false });
     }
 
-    /* Restore collapsed state (desktop only). */
+    /* Restore collapsed state on every screen (v2.2.4: the toggle works
+       on mobile/tablet too, so the state is no longer desktop-only). */
     try {
-      if (localStorage.getItem("pp-sidebar-collapsed") === "1" && !mq.matches) {
+      if (localStorage.getItem("pp-sidebar-collapsed") === "1") {
         setCollapsed(true);
       }
     } catch (e) {}
 
     relocateTopNav();
     setupNewsToggle();
+    setupModulesToggle();
+    setupDrawerClose();
+    setOpen(false); /* establishes initial inert / aria state */
 
     if (toggle) {
       toggle.addEventListener("click", function () {
@@ -150,7 +257,9 @@
     function onBreakpointChange() {
       setOpen(false);
       relocateTopNav();
-      if (mq.matches) document.body.classList.remove("pp-sidebar-collapsed");
+      /* v2.2.4: collapsed state is kept across breakpoints now — the
+         toggle exists on mobile/tablet too, so stripping the class here
+         would fight the user's persisted choice. */
     }
     if (mq.addEventListener) mq.addEventListener("change", onBreakpointChange);
     else if (mq.addListener) mq.addListener(onBreakpointChange);
@@ -473,6 +582,11 @@
  *    If all three fail, the whole Server Information panel is omitted
  *    and the dashboard looks exactly as it did in v2.2.1.
  *
+ * v2.2.4: the Server Information panel header is a <button> — the panel
+ * is collapsible like the module sections (state in localStorage as
+ * pp-serverinfo-collapsed, expanded by default); its rows lay out in
+ * 3 columns on wide desktop via plazapanel-hybrid.css.
+ *
  * Deliberately NOT shown (no honest theme-only source exists):
  * - Bandwidth / traffic total: web_traffic holds per-site monthly bytes
  *   in the DB and web_sites_stats.php lists them per site, but no page
@@ -557,6 +671,13 @@
         }, function () { if (!done) { clearTimeout(timer); done = true; resolve(null); } });
       }, function () { if (!done) { clearTimeout(timer); done = true; resolve(null); } });
     });
+  }
+
+  function siGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function siSet(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) {}
   }
 
   /* ---- Resource strip, from tables already on the dashboard page ---- */
@@ -647,6 +768,10 @@
       var row = el("div", "pp-serverinfo-row");
       row.appendChild(el("span", "pp-serverinfo-label", r[0]));
       var val = el("span", "pp-serverinfo-value");
+      if (r[0] === "Server" && /_txt|monitor_/i.test(r[1])) {
+        var hm = r[1].match(/([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+)/);
+        if (hm) r[1] = hm[1];
+      }
       if (r[0] === "Status") {
         var badge = el("span", "pp-serverinfo-badge pp-state-" + r[1].toLowerCase(), r[1]);
         val.appendChild(badge);
@@ -673,13 +798,20 @@
        Raccoon)) ISPConfig 3.3.3p2" — note the nested parens in the OS
        version, so the OS is taken greedily up to the last ")" before
        "ISPConfig", and the version is matched separately. */
-    var nm = txt.match(/Server:\s*([^\s(]+)/i);
+    /* The Monitor h3 can be the literal untranslated key, e.g.
+       "monitor_serverstate_server_txt: hosting.websiteplaza.net
+       (Ubuntu ...) ISPConfig 3.3.3p2". Strip any "_txt:" prefix first
+       and take ONLY the hostname - never the whole string as the name. */
+    var cleanTxt = txt.replace(/^[^:\s]*_txt:\s*/i, "").replace(/^Server:\s*/i, "");
+    var nm = cleanTxt.match(/Server:\s*([^\s(]+)/i) ||
+      cleanTxt.match(/([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+)/);
     if (nm) info.name = nm[1];
     var vm = txt.match(/ISPConfig\s+([\d.]+p\d+)/i);
     if (vm) info.ispconfig = "ISPConfig " + vm[1];
     var om = txt.match(/\(\s*(.+)\s*\)\s*ISPConfig/i) || txt.match(/\(\s*(.+)\s*\)\s*$/);
     if (om) info.os = om[1];
-    if (!info.name && txt) info.name = txt.replace(/^Server:\s*/i, "");
+    /* No hostname found: leave name null (the metrics-dashlet
+       fallback may supply it). Never display the raw h3 string. */
     var alertBox = result.doc.querySelector(".alert");
     if (alertBox) {
       if (/\balert-success\b/.test(alertBox.className)) info.state = "OK";
@@ -760,9 +892,26 @@
 
     var panel = el("div", "pp-serverinfo");
     panel.style.display = "none";
-    var head = el("div", "pp-serverinfo-head");
+    /* v2.2.4: the panel header is a <button> — click toggles
+       .pp-serverinfo-collapsed, persisted as pp-serverinfo-collapsed
+       ("1" = collapsed), expanded by default, like the module sections. */
+    var head = el("button", "pp-serverinfo-head");
+    head.type = "button";
+    head.setAttribute("aria-expanded", "true");
     head.appendChild(el("span", "fa fa-info-circle pp-serverinfo-head-icon"));
     head.appendChild(el("span", "pp-serverinfo-head-title", "Server Information"));
+    var siChev = el("span", "fa fa-chevron-down pp-serverinfo-chevron");
+    siChev.setAttribute("aria-hidden", "true");
+    head.appendChild(siChev);
+    if (siGet("pp-serverinfo-collapsed") === "1") {
+      panel.classList.add("pp-serverinfo-collapsed");
+      head.setAttribute("aria-expanded", "false");
+    }
+    head.addEventListener("click", function () {
+      var collapsed = panel.classList.toggle("pp-serverinfo-collapsed");
+      head.setAttribute("aria-expanded", String(!collapsed));
+      siSet("pp-serverinfo-collapsed", collapsed ? "1" : "0");
+    });
     panel.appendChild(head);
     panel.appendChild(el("div", "pp-serverinfo-rows"));
 
@@ -825,4 +974,121 @@
   } else {
     initTopArea();
   }
+})();
+
+/*
+ * v2.2.7 — Loading indicator ("the roller") fix, Dec 5.
+ *
+ * Stock ISPConfig (themes/plazapanel/assets/javascripts/ispconfig.js,
+ * showLoadIndicator/hideLoadIndicator, #ajaxloader) had three defects,
+ * proven in real Chrome at 390px and 1280px with the live ispconfig.js:
+ *  1. POSITION: it placed the box at #content.offset() + 150px, i.e.
+ *     document-relative, not viewport-centred. On a 390px phone the
+ *     325x150px white box starts ~177px in and runs off the right edge
+ *     (right edge 546px), and the box itself widens the mobile layout
+ *     viewport to 546px. After scrolling 600px it sits above the viewport
+ *     entirely. On desktop it sits at ~446px, upper third, not centred.
+ *  2. LINGERING: hide() only faded the box out when indicatorCompleted
+ *     was true (i.e. the fadeIn had finished). A hide landing mid-fadeIn
+ *     was a no-op that depended on the fadeIn callback to clean up, and
+ *     the spinner is shown for the whole of the slowest of the 3
+ *     concurrent dashboard requests with no timeout at all — on a slow
+ *     (3G) connection it sits over the previous page's content for
+ *     seconds and looks stuck. The show/hide counter itself did NOT
+ *     strand in any timing we reproduced (6 sequences, real Chrome),
+ *     so the fix makes hide unconditional instead of re-balancing it.
+ *  3. SIZE: a 325x150px empty white box for a 32px spinner.
+ *
+ * v2.2.7 fix (theme layer only — stock ispconfig.js is untouched, and
+ * this override is installed here because hybrid.js loads after
+ * ispconfig.js in main.tpl.htm, before loadInitContent runs):
+ *  - show() keeps the requestsRunning counter exactly as stock (changeTab
+ *    blocks tab changes while requestsRunning > 0), but positions nothing:
+ *    the box is fixed + centred by CSS, so it can never be off-centre,
+ *    overflow the viewport, or sit outside the scrolled viewport.
+ *  - hide() is synchronous and unconditional once the counter hits 0:
+ *    stop(true, true).hide() — no fadeOut queue, so a hide can never be
+ *    missed by a fadeIn still running.
+ *  - A 15s failsafe hides the box if the counter says nothing is running
+ *    but it is somehow still visible. A genuinely running request keeps
+ *    requestsRunning >= 1, so the failsafe never hides a real load.
+ *
+ * v2.2.8 — DELAY, Dec 5 (user choice: "only show it if a page takes
+ * over 400ms"). The spinner is an indicator, not the slowdown: it is
+ * shown for the whole of the slowest of the dashboard's 3 concurrent
+ * requests (dashboard.php + nav.php?nav=side + nav.php?nav=top, no
+ * timeout on any $.ajax call), so on a slow connection it outlives the
+ * visible page and looks like the thing slowing the system down.
+ *  - show() still increments the counter immediately (changeTab
+ *    semantics unchanged), but the box is only displayed after a
+ *    400ms timer fires AND requests are still running. A fast load
+ *    hides before the timer fires, the timer is cancelled, and the
+ *    spinner never appears at all — no flash on fast navigation.
+ *  - hide() cancels the pending timer as well as hiding a visible box,
+ *    so no timer can ever fire after its load finished.
+ *  - _ppLoaderVisible tracks whether the box was actually shown, so a
+ *    hide on a fast (never-shown) load is a pure counter/timer cleanup.
+ *  - Rapid re-navigation: a new show() while a timer is pending just
+ *    bumps the counter (the one pending timer still fires on time);
+ *    a show() after a hide() arms a fresh timer. A hide() mid-fadeIn
+ *    still hides synchronously, and the fadeIn callback re-checks the
+ *    counter before doing anything.
+ */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || !window.ISPConfig || !window.jQuery) return;
+
+  var FAILSAFE_MS = 15000;
+  var SHOW_DELAY_MS = 400;
+
+  function loaderEl() { return window.jQuery("#ajaxloader"); }
+
+  function armFailsafe() {
+    window.clearTimeout(ISPConfig._ppLoaderFailsafe);
+    ISPConfig._ppLoaderFailsafe = window.setTimeout(function () {
+      if (ISPConfig.requestsRunning < 1) ISPConfig.hideLoadIndicator();
+    }, FAILSAFE_MS);
+  }
+
+  function showNow() {
+    ISPConfig._ppLoaderShowTimer = null;
+    if (ISPConfig.requestsRunning < 1) return; /* load already finished */
+    var indicator = loaderEl();
+    if (indicator.length < 1) {
+      indicator = window.jQuery('<div id="ajaxloader" style="display: none;">Loading&hellip;</div>');
+      indicator.appendTo("body");
+    }
+    if (!indicator.text()) indicator.html("Loading&hellip;");
+    ISPConfig.indicatorCompleted = false;
+    ISPConfig._ppLoaderVisible = true;
+    indicator.stop(true, true).fadeIn("fast", function () {
+      ISPConfig.indicatorCompleted = true;
+      if (ISPConfig.requestsRunning < 1) ISPConfig.hideLoadIndicator();
+    });
+    armFailsafe();
+  }
+
+  ISPConfig.showLoadIndicator = function () {
+    document.body.style.cursor = "wait";
+    if (ISPConfig.options.useLoadIndicator !== true) return;
+    ISPConfig.requestsRunning += 1;
+    if (ISPConfig.requestsRunning > 1) return; /* timer pending or spinner visible */
+    /* Delay: only show the box if the load is still running after 400ms. */
+    ISPConfig._ppLoaderShowTimer = window.setTimeout(showNow, SHOW_DELAY_MS);
+  };
+
+  ISPConfig.hideLoadIndicator = function () {
+    document.body.style.cursor = "";
+    ISPConfig.requestsRunning -= 1;
+    if (ISPConfig.requestsRunning > 0) return;
+    ISPConfig.requestsRunning = 0;
+    window.clearTimeout(ISPConfig._ppLoaderShowTimer);
+    ISPConfig._ppLoaderShowTimer = null;
+    window.clearTimeout(ISPConfig._ppLoaderFailsafe);
+    if (!ISPConfig._ppLoaderVisible) return; /* fast load: never shown */
+    ISPConfig._ppLoaderVisible = false;
+    var indicator = loaderEl();
+    if (indicator.length < 1) return;
+    indicator.stop(true, true).hide();
+  };
 })();

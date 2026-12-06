@@ -154,7 +154,7 @@
   #pp-mobile-toggle { display: none !important; }
   #pp-sidebar-toggle { display: none !important; }
   #inner-wrapper:has(#pp-sidebar) #pp-sidebar-toggle {
-    display: inline-flex; align-items: center; justify-content: center;
+    display: inline-flex !important; align-items: center; justify-content: center;
     width: 36px; height: 36px; border: 1px solid #e2e8f0; border-radius: 8px;
     background: #fff; color: #334155; font-size: 18px; cursor: pointer;
   }
@@ -193,6 +193,19 @@
 
 /* ---------- Mobile (<=991px): sidebar is an off-canvas drawer ---------- */
 @media (max-width: 991px) {
+  /* v2.2.5 FIX — mobile drawer unclickable (root cause, proven in real Chrome).
+   * Stock pushy.min.css sets `#container { -webkit-perspective: 1000 }`
+   * (Chrome computes it as perspective:1000px). A non-none perspective
+   * makes #container a STACKING CONTEXT, so the drawer's z-index:1040
+   * only competes INSIDE #container (root level 0), while
+   * #pp-mobile-overlay (direct child of <body>, z-index:1035) paints
+   * above the whole page — the overlay intercepts EVERY tap inside the
+   * drawer and just closes it, so no drawer link is ever clickable.
+   * The hybrid drawer is overlay-style and never uses pushy's 3D push
+   * effect, so the perspective is dead weight at mobile widths.
+   * Neutralising it lets the drawer (1040) compete at root level and
+   * sit above the overlay (1035) as intended. Desktop untouched. */
+  #container { -webkit-perspective: none !important; perspective: none !important; }
   #pp-sidebar {
     position: fixed !important;
     left: 0; top: 0; bottom: 0;
@@ -1265,4 +1278,404 @@
   #pageContent h2 {
     font-size: 18px !important;
   }
+}
+
+/* ==========================================================================
+   PlazaPanel 2.2.4 — Collapsible Server Info, 3-column feature area,
+   2-column module sections, mobile menu fix, collapsible sidebar
+   everywhere
+   --------------------------------------------------------------------------
+   1. Server Information is collapsible now (header is a <button>, built
+      by hybrid.js): click toggles .pp-serverinfo-collapsed, state in
+      localStorage (pp-serverinfo-collapsed), expanded by default.
+   2. Server Information rows: 3 columns >=1200px, 2 columns 768-1199px
+      (the base rule), 1 column <=767px (existing rule).
+   3. Available Modules sections: 2-column grid >=1200px (Sentora-style),
+      single column below so the 4-column card grids inside each section
+      keep room to breathe. Internal card grids unchanged (4 cols desktop
+      / 2 cols mobile); the "More" section flows as the last grid item.
+   4. MOBILE MENU — root cause: stock responsive.min.css hides
+      #main-navigation AND #sidebar below 670px
+      (@media (max-width:670px){#main-navigation,#sidebar{display:none}}).
+      Hybrid rescued #main-navigation (display:flex !important on the
+      drawer copy) but never declared display on #sidebar itself, so on
+      a real phone the drawer slid open showing only the top-level
+      module links — every submenu link and Latest News was invisible.
+      Fix: #pp-sidebar #sidebar { display:block !important } below
+      991px. Also: the closed drawer is now visibility:hidden (+ inert
+      via JS) so its links can't be tabbed to while hidden; the drawer
+      main-nav links are forced back to the vertical row layout
+      (horizontal-nav.css turns them into a 4-column icon grid below
+      767px, which is wrong inside a 280px drawer); and the drawer gets
+      its own close button, because #pp-mobile-overlay covers the top
+      bar while open, so the hamburger itself can't be tapped to close.
+   5. Sidebar collapse works on mobile/tablet too: #pp-sidebar-toggle is
+      shown below 991px, the collapsed state is restored on every
+      screen (no longer stripped on breakpoint change), and a collapsed
+      drawer becomes a 68px icon rail (submenus hidden, module icons
+      only) instead of breaking the drawer.
+   ========================================================================== */
+
+/* ---- 1. Collapsible Server Information ---- */
+#pageContent .pp-serverinfo-head {
+  width: 100% !important;
+  font-family: inherit !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  border: 0 !important;
+}
+#pageContent .pp-serverinfo-head:hover { background: #273449 !important; }
+#pageContent .pp-serverinfo-head:focus-visible {
+  outline: 3px solid #93c5fd !important;
+  outline-offset: -3px !important;
+}
+#pageContent .pp-serverinfo-head-title { flex: 1 1 auto !important; min-width: 0 !important; }
+#pageContent .pp-serverinfo-chevron {
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+  font-size: 12px !important;
+  color: #cbd5e1 !important;
+  transition: transform .18s ease !important;
+}
+#pageContent .pp-serverinfo.pp-serverinfo-collapsed .pp-serverinfo-chevron { transform: rotate(-90deg) !important; }
+#pageContent .pp-serverinfo.pp-serverinfo-collapsed .pp-serverinfo-rows { display: none !important; }
+
+/* ---- 2. Server Information rows: 3 columns on wide desktop ---- */
+@media (min-width: 1200px) {
+  #pageContent .pp-serverinfo-rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0 28px !important;
+  }
+}
+
+/* ---- 3. Module sections: 2 columns on wide desktop ---- */
+@media (min-width: 1200px) {
+  #pageContent .pp-dash-sections {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: start !important;
+  }
+}
+
+/* ---- 4+5. Mobile drawer + collapsible sidebar everywhere ---- */
+#pp-sidebar .pp-sidebar-close { display: none !important; }
+
+@media (max-width: 991px) {
+  /* Root-cause fix: stock responsive.min.css sets #sidebar{display:none}
+     below 670px; hybrid never re-declared display on it, so the drawer
+     opened with no submenu on phones. */
+  #pp-sidebar #sidebar { display: block !important; }
+
+  /* Closed drawer: truly hidden, not just translated off-screen. */
+  #pp-sidebar {
+    visibility: hidden;
+    transition: transform .25s ease, visibility .25s ease;
+  }
+  body.pp-menu-open #pp-sidebar { visibility: visible; }
+
+  /* Drawer main-nav links: vertical rows. horizontal-nav.css turns them
+     into a 4-column icon grid below 767px — wrong inside a 280px drawer. */
+  #pp-sidebar #topnav-container #main-navigation > a {
+    flex-direction: row !important;
+    min-height: 44px !important;
+  }
+
+  /* In-drawer close button: the overlay covers the top bar while the
+     drawer is open, so the hamburger can't be tapped to close it. */
+  #pp-sidebar .pp-sidebar-close {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 14px 16px !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(255,255,255,.08) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #fff !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: .07em !important;
+    text-transform: uppercase !important;
+    cursor: pointer !important;
+    text-align: left !important;
+  }
+  #pp-sidebar .pp-sidebar-close:hover { background: rgba(255,255,255,.06) !important; }
+  #pp-sidebar .pp-sidebar-close-x { font-size: 22px !important; line-height: 1 !important; font-weight: 400 !important; }
+
+  /* Collapse toggle: visible on mobile/tablet too. */
+  #inner-wrapper:has(#pp-sidebar) #pp-sidebar-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    color: #334155 !important;
+    font-size: 18px !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Collapsed drawer: slim 68px icon rail; submenus hidden. */
+  body.pp-sidebar-collapsed #pp-sidebar {
+    width: 68px !important;
+    max-width: 68px !important;
+  }
+  body.pp-sidebar-collapsed #pp-sidebar #topnav-container { padding: 14px 6px 6px !important; }
+  body.pp-sidebar-collapsed #pp-sidebar #topnav-container #main-navigation > a {
+    justify-content: center !important;
+    padding: 10px 0 !important;
+  }
+  body.pp-sidebar-collapsed #pp-sidebar #topnav-container #main-navigation > a .title,
+  body.pp-sidebar-collapsed #pp-sidebar #topnav-container #main-navigation > a > div .title { display: none !important; }
+  body.pp-sidebar-collapsed #pp-sidebar #sidebar { display: none !important; }
+  body.pp-sidebar-collapsed #pp-sidebar .pp-sidebar-close { justify-content: center !important; padding: 14px 0 !important; }
+  body.pp-sidebar-collapsed #pp-sidebar .pp-sidebar-close-label { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pageContent .pp-serverinfo-chevron { transition: none !important; }
+  #pp-sidebar { transition: none !important; }
+}
+
+/* ==========================================================================
+   PlazaPanel 2.2.6 — Holistic mobile review (cellphone photos, Dec 5)
+   - Top bar wrapped to TWO rows (stock responsive.min.css forces
+     #headerbar{float:left;width:100%} below 600px; hybrid allowed
+     flex-wrap). The << toggle did nothing on mobile (drawer, not a
+     collapsible rail) and was tapped by accident.
+   - Drawer: 8 top-level links FIRST, then submenus/news — very long;
+     module titles centred, not left-aligned. Latest News stayed
+     EXPANDED: its <ul> IS a #sub-navigation in the real sidenav
+     template, so `ul:not(#sub-navigation)` never hid it.
+   - Resource strip overflowed horizontally: nowrap value + 44px icon
+     inside minmax(150px,1fr) columns, MEMORY cut off at right edge.
+   - Server Information "Server" row showed raw untranslated key
+     `monitor_serverstate_server_txt: hosting...` — fixed in JS.
+   - Drawer "jaggy": transform+visibility transitioned with plain
+     `ease`, no will-change/translate3d, overlay snapped in instantly.
+   ========================================================================== */
+
+/* ---- A. Single-row top bar on mobile; << removed on mobile ---- */
+@media (max-width: 991px) {
+  #pp-sidebar-toggle { display: none !important; }
+  #inner-wrapper > .clear.pp-topbar {
+    flex-wrap: nowrap !important; gap: 8px !important;
+    padding: 8px 10px !important; align-items: center !important; min-width: 0 !important;
+  }
+  .pp-topbar-left { gap: 6px !important; flex: 0 0 auto !important; min-width: 0 !important; }
+  #inner-wrapper:has(#pp-sidebar) #pp-mobile-toggle {
+    width: 44px !important; height: 44px !important; flex: 0 0 auto !important; font-size: 20px !important;
+  }
+  #inner-wrapper > .clear.pp-topbar #headerbar {
+    float: none !important; width: auto !important; flex: 1 1 auto !important; min-width: 0 !important;
+    margin-left: 0 !important; display: flex !important; align-items: center !important; justify-content: flex-end !important;
+  }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-actions {
+    display: flex !important; align-items: center !important; justify-content: flex-end !important;
+    gap: 8px !important; flex-wrap: nowrap !important; flex: 1 1 auto !important; min-width: 0 !important; margin: 0 !important;
+  }
+  #searchform.pp-header-search { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
+  #searchform.pp-header-search .input-group { display: flex !important; width: 100% !important; }
+  #searchform.pp-header-search input { min-width: 0 !important; width: 100% !important; flex: 1 1 auto !important; }
+  #searchform.pp-header-search .input-group-btn { flex: 0 0 auto !important; }
+  #searchform.pp-header-search .input-group-btn button { width: 40px !important; height: 34px !important; padding: 0 !important; }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-account {
+    flex: 0 0 auto !important; width: 40px !important; height: 40px !important; min-width: 0 !important;
+    padding: 0 !important; margin: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-account .pp-header-avatar { width: 40px !important; height: 40px !important; margin: 0 !important; }
+  #logout-button.pp-header-logout {
+    flex: 0 0 auto !important; width: 44px !important; height: 44px !important; min-width: 0 !important;
+    padding: 0 !important; margin: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  }
+  #logout-button.pp-header-logout span:last-child { display: none !important; }
+  #logout-button.pp-header-logout .glyphicon { margin: 0 !important; font-size: 18px !important; }
+}
+@media (max-width: 480px) {
+  .pp-topbar-left #logo a { font-size: 15px !important; }
+  .pp-topbar-left #logo .pp-mark { width: 26px !important; height: 26px !important; }
+  #inner-wrapper > .clear.pp-topbar { gap: 6px !important; padding: 8px !important; }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-actions { gap: 6px !important; }
+}
+
+/* ---- B. Smooth drawer: composited slide + fading overlay ---- */
+@media (max-width: 991px) {
+  #pp-sidebar {
+    transform: translate3d(-105%, 0, 0) !important;
+    transition: transform .3s cubic-bezier(.32, .72, .24, 1), visibility 0s linear .3s !important;
+    will-change: transform !important; backface-visibility: hidden !important;
+    -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important;
+  }
+  body.pp-menu-open #pp-sidebar {
+    transform: translate3d(0, 0, 0) !important;
+    transition: transform .3s cubic-bezier(.32, .72, .24, 1), visibility 0s !important;
+    visibility: visible !important;
+  }
+  #pp-mobile-overlay {
+    display: block !important; position: fixed !important; inset: 0 !important;
+    z-index: 1035 !important; background: rgba(15, 23, 42, .5) !important;
+    opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+    transition: opacity .3s ease, visibility 0s linear .3s !important;
+  }
+  body.pp-menu-open #pp-mobile-overlay {
+    display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+    transition: opacity .3s ease, visibility 0s !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pp-sidebar, #pp-mobile-overlay { transition: none !important; }
+}
+
+/* ---- C. Drawer: submenus first, Modules as a collapsed accordion ---- */
+@media (max-width: 991px) {
+  #pp-sidebar .pp-sidebar-close { order: 0 !important; }
+  #pp-sidebar #sidebar { order: 1 !important; }
+  #pp-sidebar #pp-topnav-mobile-slot { order: 2 !important; display: block !important; }
+  #pp-sidebar #topnav-container #main-navigation > a { justify-content: flex-start !important; text-align: left !important; }
+  #pp-sidebar #topnav-container #main-navigation > a > div { flex: 0 0 auto !important; text-align: left !important; }
+  #pp-sidebar #topnav-container #main-navigation > a > div.title { display: block !important; flex: 1 1 auto !important; text-align: left !important; }
+  #pp-sidebar #topnav-container #main-navigation > a > div:first-child { flex: 0 0 24px !important; width: 24px !important; text-align: center !important; }
+  #pp-sidebar .pp-modules-toggle {
+    display: flex !important; align-items: center !important; justify-content: space-between !important;
+    width: 100% !important; margin: 14px 0 4px !important; padding: 10px 12px !important;
+    border: 1px solid #334b6c !important; border-radius: 7px !important;
+    background: #253a58 !important; color: #a9cfff !important;
+    font-size: 11px !important; font-weight: 700 !important; letter-spacing: .07em !important; text-transform: uppercase !important;
+    cursor: pointer !important; text-align: left !important;
+  }
+  #pp-sidebar .pp-modules-toggle:hover { background: #2f4768 !important; color: #fff !important; }
+  #pp-sidebar .pp-modules-toggle .pp-modules-chevron { font-size: 12px !important; transition: transform .2s ease !important; }
+  #pp-sidebar:not(.pp-topnav-collapsed) .pp-modules-toggle .pp-modules-chevron { transform: rotate(90deg) !important; }
+  #pp-sidebar.pp-topnav-collapsed #topnav-container { display: none !important; }
+  #pp-sidebar #sidebar.pp-news-collapsed .pp-news-list { display: none !important; }
+}
+@media (min-width: 992px) {
+  #pp-sidebar .pp-modules-toggle { display: none !important; }
+}
+
+/* ---- D. Resource strip: no horizontal overflow on mobile ---- */
+@media (max-width: 991px) {
+  #pageContent .pp-resource-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  #pageContent .pp-strip-card { min-width: 0 !important; overflow: hidden !important; }
+  #pageContent .pp-strip-body { min-width: 0 !important; }
+  #pageContent .pp-strip-value { white-space: normal !important; overflow-wrap: anywhere !important; }
+  #pageContent .pp-toparea { min-width: 0 !important; }
+}
+@media (max-width: 480px) {
+  #pageContent .pp-strip-card { padding: 10px !important; gap: 8px !important; min-height: 64px !important; }
+  #pageContent .pp-strip-icon { width: 34px !important; height: 34px !important; font-size: 16px !important; }
+  #pageContent .pp-strip-value { font-size: 18px !important; }
+  #pageContent .pp-strip-limit { font-size: 11px !important; }
+  #pageContent .pp-strip-label { font-size: 10px !important; }
+  #pageContent .pp-serverinfo-row { flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; padding: 10px 0 !important; }
+  #pageContent .pp-serverinfo-value { text-align: left !important; width: 100% !important; }
+  #pageContent .pp-serverinfo-bar { width: 100% !important; }
+}
+
+/* v2.2.6b — follow-up fixes found in real-Chrome testing:
+   - The << toggle still showed: the v2.2.4 mobile rule
+     `#inner-wrapper:has(#pp-sidebar) #pp-sidebar-toggle` has higher
+     specificity than the bare `#pp-sidebar-toggle` rule, so it won.
+     Hide it with the same high-specificity selector.
+   - The logo was still 200px wide on mobile (ispconfig.css fixed
+     width; the v2.1 width:auto fix is desktop-only), squeezing the
+     search to 0px wide. Logo must size to content on mobile too.
+   - Search flex-basis lost to an earlier higher-specificity rule
+     (`#inner-wrapper > .clear.pp-topbar #headerbar .pp-header-search`
+     flex:1 1 120px). Re-declare it with that same selector.
+   - At <=480px the full "PlazaPanel" wordmark leaves ~60px for the
+     search input; show only the P mark there. */
+@media (max-width: 991px) {
+  #inner-wrapper:has(#pp-sidebar) #pp-sidebar-toggle { display: none !important; }
+  #inner-wrapper > .clear.pp-topbar .pp-topbar-left #logo {
+    width: auto !important; min-width: 0 !important; max-width: none !important;
+    flex: 0 1 auto !important; overflow: visible !important; padding-right: 2px !important;
+  }
+  #inner-wrapper > .clear.pp-topbar .pp-topbar-left #logo a {
+    width: auto !important; max-width: none !important; overflow: visible !important;
+  }
+  #inner-wrapper > .clear.pp-topbar #headerbar .pp-header-search {
+    flex: 1 1 auto !important; flex-basis: 0 !important; width: auto !important; min-width: 0 !important;
+  }
+}
+@media (max-width: 480px) {
+  .pp-topbar-left #logo a span:not(.pp-mark) { display: none !important; }
+}
+
+/* v2.2.6c — top bar single-row override.
+   Root cause of the two-row top bar in the user's photos: the theme
+   bundle (plazapanel-bundle.css, which embeds plazapanel-header.css
+   0.9.9) AND the standalone plazapanel-header.css both have a
+   "Phones" rule @media (max-width:767px) that forces
+     #inner-wrapper > .clear:has(> #headerbar) > .left { flex:1 1 100%; width:100% }
+     #headerbar { flex:1 1 100%; width:100% !important }
+     #searchform.pp-header-search { flex:1 1 100%; order:3; width:100% }
+   i.e. row 1 = hamburger / << / logo, row 2 = avatar / logout / search.
+   The hybrid stylesheet loads after both, so these matching-selector
+   overrides win. One row on mobile: left group shrink-to-content,
+   headerbar flexes, search flexes with order 0, actions never wrap.
+   Logout stays visible and reachable at all widths. */
+@media (max-width: 991px) {
+  #inner-wrapper > .clear:has(> #headerbar) {
+    flex-wrap: nowrap !important; gap: 8px !important;
+    padding: 8px 12px !important; min-height: 0 !important;
+  }
+  #inner-wrapper > .clear:has(> #headerbar) > .left {
+    flex: 0 0 auto !important; width: auto !important; min-width: 0 !important;
+  }
+  #inner-wrapper > .clear:has(> #headerbar) #headerbar {
+    flex: 1 1 auto !important; width: auto !important; min-width: 0 !important;
+  }
+  #inner-wrapper > .clear:has(> #headerbar) .pp-header-actions {
+    flex-wrap: nowrap !important; width: auto !important;
+    justify-content: flex-end !important; gap: 8px !important;
+  }
+  #inner-wrapper > .clear:has(> #headerbar) .pp-header-account {
+    flex: 0 0 auto !important;
+  }
+  #inner-wrapper > .clear:has(> #headerbar) #searchform.pp-header-search {
+    flex: 1 1 auto !important; flex-basis: 0 !important; order: 0 !important;
+    width: auto !important; min-width: 0 !important; max-width: none !important;
+  }
+}
+
+/* v2.2.7 — Loading indicator ("the roller") fix, Dec 5.
+ * Stock #ajaxloader (ispconfig.css) is a 325x150px absolutely-positioned
+ * white box placed by JS at #content.offset() + 150px: off-centre, it
+ * overflows a 390px phone (and widens the mobile layout viewport to
+ * 546px while visible) and does not follow the scroll position. The JS
+ * override in hybrid.js v2.2.7 no longer sets inline left/top; this rule
+ * centres the box on the viewport instead. The !important flags are the
+ * safety net: if stock ispconfig.js ever shows the loader before the
+ * override is installed, its inline left/top still lose to this rule.
+ * Compact card (32px spinner + "Loading..." label), pointer-events:none
+ * so it can never block a tap while it is visible. */
+#ajaxloader {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: auto !important;
+  min-width: 148px !important;
+  max-width: calc(100vw - 48px) !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 56px 24px 16px !important;
+  background: #ffffff url('../images/ajax-loader.gif') no-repeat center 16px !important;
+  background-size: 32px 32px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18) !important;
+  color: #475569 !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  text-align: center !important;
+  z-index: 2000 !important;
+  pointer-events: none !important;
 }
