@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$pp_name,
 				time()
 			);
-			header('Location: plazapanel_palette.php?saved=1');
+			header('Location: /sites/plazapanel_palette.php?saved=1');
 			exit;
 		}
 	} elseif ($pp_action === 'custom') {
@@ -110,12 +110,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				json_encode($pp_custom),
 				time()
 			);
-			header('Location: plazapanel_palette.php?saved=1');
+			header('Location: /sites/plazapanel_palette.php?saved=1');
 			exit;
 		}
 	} elseif ($pp_action === 'reset') {
 		$app->db->query("DELETE FROM plazapanel_palette WHERE id = 1");
-		header('Location: plazapanel_palette.php?saved=1');
+		header('Location: /sites/plazapanel_palette.php?saved=1');
 		exit;
 	} else {
 		$pp_error = 'Unknown action.';

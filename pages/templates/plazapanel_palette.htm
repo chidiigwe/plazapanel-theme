@@ -58,7 +58,7 @@
             <span style="background:<tmpl_var name='t_bg'>" title="Content background"></span>
             <span style="background:<tmpl_var name='t_heading'>" title="Heading"></span>
           </div>
-          <form method="post" action="plazapanel_palette.php">
+          <form method="post" action="/sites/plazapanel_palette.php">
             <input type="hidden" name="_csrf_id" value="<tmpl_var name='pp_csrf_id'>" />
             <input type="hidden" name="_csrf_key" value="<tmpl_var name='pp_csrf_key'>" />
             <input type="hidden" name="pp_palette_action" value="preset" />
@@ -72,7 +72,7 @@
 
   <h2>Custom palette</h2>
   <p class="pp-pal-note">Adjust any colour and the page re-skins live. Save to apply the custom palette server-wide.</p>
-  <form method="post" action="plazapanel_palette.php" id="pp-pal-custom-form">
+  <form method="post" action="/sites/plazapanel_palette.php" id="pp-pal-custom-form">
     <input type="hidden" name="_csrf_id" value="<tmpl_var name='pp_csrf_id'>" />
     <input type="hidden" name="_csrf_key" value="<tmpl_var name='pp_csrf_key'>" />
     <input type="hidden" name="pp_palette_action" value="custom" />
@@ -94,7 +94,7 @@
   </form>
 
   <h2>Reset</h2>
-  <form method="post" action="plazapanel_palette.php">
+  <form method="post" action="/sites/plazapanel_palette.php">
     <input type="hidden" name="_csrf_id" value="<tmpl_var name='pp_csrf_id'>" />
     <input type="hidden" name="_csrf_key" value="<tmpl_var name='pp_csrf_key'>" />
     <input type="hidden" name="pp_palette_action" value="reset" />
