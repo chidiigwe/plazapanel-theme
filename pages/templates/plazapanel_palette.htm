@@ -1,0 +1,239 @@
+<style>
+.pp-pal-wrap { max-width: 980px; }
+.pp-pal-intro { color: var(--ppal-heading); margin-bottom: 18px; }
+.pp-pal-current { margin-bottom: 16px; }
+.pp-pal-cards { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 26px; }
+.pp-pal-card { width: 216px; border: 2px solid #d7dee0; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; }
+.pp-pal-card.selected { border-color: var(--ppal-primary); box-shadow: 0 0 0 3px rgb(var(--ppal-accent-rgb) / .25); }
+.pp-pal-card .pp-pal-grad { height: 44px; }
+.pp-pal-card .pp-pal-body { padding: 10px 12px 12px; }
+.pp-pal-card .pp-pal-name { font-weight: 600; color: var(--ppal-heading); margin-bottom: 8px; }
+.pp-pal-swatches { display: flex; gap: 6px; margin-bottom: 10px; }
+.pp-pal-swatches span { width: 20px; height: 20px; border-radius: 5px; border: 1px solid rgba(0,0,0,.18); display: inline-block; }
+.pp-pal-fields { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-bottom: 8px; }
+.pp-pal-field { width: 200px; }
+.pp-pal-field label { display: block; font-weight: 600; color: var(--ppal-heading); margin-bottom: 4px; }
+.pp-pal-field .pp-pal-inputs { display: flex; align-items: center; gap: 8px; }
+.pp-pal-field input[type="color"] { width: 46px; height: 34px; padding: 0; border: 1px solid #c3ced1; border-radius: 6px; background: #fff; }
+.pp-pal-field .pp-pal-hex { font-family: monospace; font-size: 12px; color: #44515a; }
+.pp-pal-warnings { display: none; border: 1px solid #d97706; background: #fef3c7; color: #92400e; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+.pp-pal-warnings ul { margin: 6px 0 0 18px; }
+.pp-pal-actions { margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pp-pal-note { color: #5a6a70; font-size: 12px; margin-top: 6px; }
+</style>
+
+<div class="pp-pal-wrap">
+  <h1>Colour Palette</h1>
+  <p class="pp-pal-intro">
+    Panel branding for this server. The selected palette applies to every page,
+    including the login page, for all users of this panel. Derived shades
+    (focus rings, icon tiles, card shades) are computed from the eight palette
+    colours and are not configured separately.
+  </p>
+
+  <tmpl_if name="pp_saved" value="1">
+    <div class="alert alert-success">Palette saved. The new colours apply on the next page load.</div>
+  </tmpl_if>
+  <tmpl_if name="pp_has_error" value="1">
+    <div class="alert alert-danger"><tmpl_var name="pp_error"></div>
+  </tmpl_if>
+
+  <p class="pp-pal-current">
+    Current palette: <strong><tmpl_var name="pp_current_label"></strong>
+    <tmpl_if name="pp_is_stored" value="0">(default — no palette stored)</tmpl_if>
+  </p>
+
+  <h2>Presets</h2>
+  <p class="pp-pal-note">Select a card to preview it live on this page. Apply to save it.</p>
+  <div class="pp-pal-cards">
+    <tmpl_loop name="pp_presets">
+      <div class="pp-pal-card<tmpl_if name='selected' value='1'> selected</tmpl_if>" data-pp-preset="<tmpl_var name='name'>">
+        <div class="pp-pal-grad" style="background: linear-gradient(135deg, <tmpl_var name='t_sidebar_start'>, <tmpl_var name='t_sidebar_end'>);"></div>
+        <div class="pp-pal-body">
+          <div class="pp-pal-name"><tmpl_var name="label"></div>
+          <div class="pp-pal-swatches">
+            <span style="background:<tmpl_var name='t_primary'>" title="Primary"></span>
+            <span style="background:<tmpl_var name='t_accent'>" title="Accent"></span>
+            <span style="background:<tmpl_var name='t_brand'>" title="Brand accent"></span>
+            <span style="background:<tmpl_var name='t_bg'>" title="Content background"></span>
+            <span style="background:<tmpl_var name='t_heading'>" title="Heading"></span>
+          </div>
+          <form method="post" action="plazapanel_palette.php">
+            <input type="hidden" name="_csrf_id" value="<tmpl_var name='pp_csrf_id'>" />
+            <input type="hidden" name="_csrf_key" value="<tmpl_var name='pp_csrf_key'>" />
+            <input type="hidden" name="pp_palette_action" value="preset" />
+            <input type="hidden" name="preset" value="<tmpl_var name='name'>" />
+            <button type="submit" class="btn btn-primary">Apply <tmpl_var name="label"></button>
+          </form>
+        </div>
+      </div>
+    </tmpl_loop>
+  </div>
+
+  <h2>Custom palette</h2>
+  <p class="pp-pal-note">Adjust any colour and the page re-skins live. Save to apply the custom palette server-wide.</p>
+  <form method="post" action="plazapanel_palette.php" id="pp-pal-custom-form">
+    <input type="hidden" name="_csrf_id" value="<tmpl_var name='pp_csrf_id'>" />
+    <input type="hidden" name="_csrf_key" value="<tmpl_var name='pp_csrf_key'>" />
+    <input type="hidden" name="pp_palette_action" value="custom" />
+    <div class="pp-pal-fields">
+      <tmpl_loop name="pp_fields">
+        <div class="pp-pal-field">
+          <label for="pp_tok_<tmpl_var name='key'>"><tmpl_var name="label"></label>
+          <div class="pp-pal-inputs">
+            <input type="color" id="pp_tok_<tmpl_var name='key'>" name="tok_<tmpl_var name='key'>" value="<tmpl_var name='value'>" data-pp-token="<tmpl_var name='key'>" />
+            <span class="pp-pal-hex" id="pp_hex_<tmpl_var name='key'>"><tmpl_var name="value"></span>
+          </div>
+        </div>
+      </tmpl_loop>
+    </div>
+    <div class="pp-pal-warnings" id="pp-contrast-warnings"></div>
+    <div class="pp-pal-actions">
+      <button type="submit" class="btn btn-primary">Save custom palette</button>
+    </div>
+  </form>
+
+  <h2>Reset</h2>
+  <form method="post" action="plazapanel_palette.php">
+    <input type="hidden" name="_csrf_id" value="<tmpl_var name='pp_csrf_id'>" />
+    <input type="hidden" name="_csrf_key" value="<tmpl_var name='pp_csrf_key'>" />
+    <input type="hidden" name="pp_palette_action" value="reset" />
+    <div class="pp-pal-actions">
+      <button type="submit" class="btn btn-default">Reset to Harbour (default)</button>
+    </div>
+    <p class="pp-pal-note">Reset removes the stored palette; the shipped Harbour colours apply.</p>
+  </form>
+</div>
+
+<script>
+var PP_PALETTE = <tmpl_var name="pp_presets_json">;
+
+function ppHexRgb(hex) {
+    return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)];
+}
+function ppLuminance(hex) {
+    var rgb = ppHexRgb(hex).map(function (c) {
+        c = c / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+function ppRatio(a, b) {
+    var la = ppLuminance(a), lb = ppLuminance(b);
+    var hi = Math.max(la, lb), lo = Math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
+}
+function ppVarName(key) { return '--ppal-' + key.replace(/_/g, '-'); }
+
+function ppApplyPreview(tokens, derivedLiterals) {
+    var root = document.documentElement.style;
+    Object.keys(tokens).forEach(function (key) {
+        root.setProperty(ppVarName(key), tokens[key]);
+        if (key === 'sidebar_start' || key === 'accent' || key === 'brand') {
+            var rgb = ppHexRgb(tokens[key]);
+            root.setProperty(ppVarName(key) + '-rgb', rgb[0] + ' ' + rgb[1] + ' ' + rgb[2]);
+        }
+    });
+    function mix(colour, pct, other) {
+        return 'color-mix(in srgb, ' + colour + ' ' + pct + '%, ' + other + ' ' + (100 - pct) + '%)';
+    }
+    if (derivedLiterals) {
+        Object.keys(derivedLiterals).forEach(function (key) {
+            root.setProperty(ppVarName(key), derivedLiterals[key]);
+        });
+        var pale = ppHexRgb(derivedLiterals.accent_pale);
+        var tile = ppHexRgb(derivedLiterals.tile);
+        root.setProperty('--ppal-accent-pale-rgb', pale[0] + ' ' + pale[1] + ' ' + pale[2]);
+        root.setProperty('--ppal-tile-rgb', tile[0] + ' ' + tile[1] + ' ' + tile[2]);
+    } else {
+        root.setProperty('--ppal-mid', mix(tokens.sidebar_end, 58, tokens.primary));
+        root.setProperty('--ppal-mid2', mix(tokens.primary, 72, tokens.sidebar_end));
+        root.setProperty('--ppal-sidebar-mid', mix(tokens.sidebar_start, 55, tokens.sidebar_end));
+        root.setProperty('--ppal-deep', mix(tokens.sidebar_start, 86, '#000000'));
+        root.setProperty('--ppal-card', mix(tokens.sidebar_end, 76, tokens.accent));
+        root.setProperty('--ppal-accent-hover', mix(tokens.accent, 80, '#ffffff'));
+        root.setProperty('--ppal-accent-bright', mix(tokens.accent, 62, '#ffffff'));
+        root.setProperty('--ppal-accent-soft', mix(tokens.accent, 60, '#ffffff'));
+        root.setProperty('--ppal-accent-pale', mix(tokens.accent, 42, '#ffffff'));
+        root.setProperty('--ppal-tile', mix(tokens.accent, 20, '#ffffff'));
+        root.setProperty('--ppal-tint-bg', mix(tokens.accent, 6, tokens.bg));
+        root.setProperty('--ppal-brand-bright', mix(tokens.brand, 80, '#ffffff'));
+        function mixWhite(hex, pct) {
+            return ppHexRgb(hex).map(function (c) {
+                return Math.round(c * pct / 100 + 255 * (100 - pct) / 100);
+            });
+        }
+        var pale2 = mixWhite(tokens.accent, 42);
+        var tile2 = mixWhite(tokens.accent, 20);
+        root.setProperty('--ppal-accent-pale-rgb', pale2[0] + ' ' + pale2[1] + ' ' + pale2[2]);
+        root.setProperty('--ppal-tile-rgb', tile2[0] + ' ' + tile2[1] + ' ' + tile2[2]);
+    }
+    ppContrastCheck(tokens);
+}
+
+function ppContrastCheck(tokens) {
+    var pairs = [
+        ['Heading text on content background', tokens.heading, tokens.bg],
+        ['White text on primary buttons', '#ffffff', tokens.primary],
+        ['Primary colour on content background', tokens.primary, tokens.bg],
+        ['White text on accent (login button)', '#ffffff', tokens.accent],
+        ['White text on sidebar', '#ffffff', tokens.sidebar_end]
+    ];
+    var bad = [];
+    pairs.forEach(function (p) {
+        var r = ppRatio(p[1], p[2]);
+        if (r < 4.5) bad.push(p[0] + ' — contrast ' + r.toFixed(2) + ':1 (WCAG AA for normal text asks 4.5:1)');
+    });
+    var box = document.getElementById('pp-contrast-warnings');
+    if (!box) return;
+    if (bad.length) {
+        box.style.display = 'block';
+        box.innerHTML = '<strong>Contrast warning:</strong> the palette can still be saved, but these combinations may be hard to read:<ul><li>' + bad.join('</li><li>') + '</li></ul>';
+    } else {
+        box.style.display = 'none';
+        box.innerHTML = '';
+    }
+}
+
+function ppEditorTokens() {
+    var tokens = {};
+    var inputs = document.querySelectorAll('[data-pp-token]');
+    for (var i = 0; i < inputs.length; i++) {
+        tokens[inputs[i].getAttribute('data-pp-token')] = inputs[i].value;
+    }
+    return tokens;
+}
+function ppSyncEditor(tokens) {
+    Object.keys(tokens).forEach(function (key) {
+        var input = document.getElementById('pp_tok_' + key);
+        if (input) input.value = tokens[key];
+        var hex = document.getElementById('pp_hex_' + key);
+        if (hex) hex.textContent = tokens[key];
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    var cards = document.querySelectorAll('.pp-pal-card');
+    for (var i = 0; i < cards.length; i++) {
+        cards[i].addEventListener('click', function (ev) {
+            if (ev.target && (ev.target.tagName === 'BUTTON' || ev.target.tagName === 'FORM')) return;
+            var name = this.getAttribute('data-pp-preset');
+            var preset = PP_PALETTE.presets[name];
+            if (!preset) return;
+            for (var j = 0; j < cards.length; j++) cards[j].classList.remove('selected');
+            this.classList.add('selected');
+            ppSyncEditor(preset.tokens);
+            ppApplyPreview(preset.tokens, preset.derived);
+        });
+    }
+    var inputs = document.querySelectorAll('[data-pp-token]');
+    for (var k = 0; k < inputs.length; k++) {
+        inputs[k].addEventListener('input', function () {
+            var hex = document.getElementById('pp_hex_' + this.getAttribute('data-pp-token'));
+            if (hex) hex.textContent = this.value;
+            ppApplyPreview(ppEditorTokens(), null);
+        });
+    }
+    ppContrastCheck(ppEditorTokens());
+});
+</script>

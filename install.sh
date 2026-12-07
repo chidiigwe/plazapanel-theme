@@ -80,6 +80,28 @@ find "$TMP" -type f -exec chmod 644 {} +
 mv -T "$TMP" "$TARGET"
 TMP=""
 
+# PlazaPanel Colour Palette components: the administration page,
+# its template and its menu.d registration live outside the theme
+# directory. They are installed alongside the theme. The palette
+# table is created separately (palette/install.sql) because it
+# needs a privileged MySQL user.
+PALETTE_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pages"
+WEB="$ISP_ROOT/interface/web"
+if [[ -f "$PALETTE_SRC/plazapanel_palette.php" ]]; then
+    cp "$PALETTE_SRC/plazapanel_palette.php" "$WEB/sites/plazapanel_palette.php"
+    cp "$PALETTE_SRC/plazapanel-palette.menu.php" "$WEB/sites/lib/menu.d/plazapanel-palette.menu.php"
+    cp "$PALETTE_SRC/templates/plazapanel_palette.htm" "$WEB/sites/templates/plazapanel_palette.htm"
+    chown "$OWNER" "$WEB/sites/plazapanel_palette.php" \
+        "$WEB/sites/lib/menu.d/plazapanel-palette.menu.php" \
+        "$WEB/sites/templates/plazapanel_palette.htm"
+    chmod 750 "$WEB/sites/plazapanel_palette.php" \
+        "$WEB/sites/lib/menu.d/plazapanel-palette.menu.php" \
+        "$WEB/sites/templates/plazapanel_palette.htm"
+    echo "Colour Palette page installed."
+    echo "To finish, apply palette/install.sql to the ISPConfig"
+    echo "database as a privileged MySQL user."
+fi
+
 echo
 echo "SUCCESS: PlazaPanel theme installed."
 echo "Location: $TARGET"

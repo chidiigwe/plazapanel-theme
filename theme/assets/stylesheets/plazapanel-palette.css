@@ -1,0 +1,37 @@
+/*
+ * PlazaPanel palette defaults (Harbour).
+ *
+ * Defines every --ppal-* custom property with the shipped Harbour
+ * values. These literals are the fallback defaults: with no palette
+ * stored, the panel renders exactly the Harbour look. When an
+ * administrator saves a palette, plazapanel-palette-css.php is
+ * loaded after this file and overrides the variables.
+ */
+:root {
+    --ppal-sidebar-start: #07231f;
+    --ppal-sidebar-start-rgb: 7 35 31;
+    --ppal-sidebar-end: #0d3b36;
+    --ppal-primary: #0f766e;
+    --ppal-primary-hover: #115e59;
+    --ppal-accent: #0d9488;
+    --ppal-accent-rgb: 13 148 136;
+    --ppal-brand: #d97706;
+    --ppal-brand-rgb: 217 119 6;
+    --ppal-bg: #f2f5f4;
+    --ppal-heading: #122e2a;
+    /* Derived shades (Harbour literals) */
+    --ppal-mid: #134e4a;
+    --ppal-mid2: #155e56;
+    --ppal-sidebar-mid: #162e2a;
+    --ppal-deep: #082420;
+    --ppal-card: #11463e;
+    --ppal-accent-hover: #14b8a6;
+    --ppal-accent-bright: #2dd4bf;
+    --ppal-accent-soft: #5eead4;
+    --ppal-accent-pale: #99f6e4;
+    --ppal-accent-pale-rgb: 153 246 228;
+    --ppal-tile: #ccfbf1;
+    --ppal-tile-rgb: 204 251 241;
+    --ppal-tint-bg: #f0fdfa;
+    --ppal-brand-bright: #f59e0b;
+}

@@ -1,9 +1,9 @@
 /*
- * PlazaPanel 2.2.11
+ * PlazaPanel 2.3.0
  * Harbour teal login page — dark teal card on a deep teal page.
- * Palette: sidebar #07231f -> #0d3b36, primary #0f766e, hover #115e59,
- * accent #0d9488, icon tiles #ccfbf1, brand amber #d97706,
- * headings #122e2a, content bg #f2f5f4.
+ * Palette: sidebar var(--ppal-sidebar-start) -> var(--ppal-sidebar-end), primary var(--ppal-primary), hover var(--ppal-primary-hover),
+ * accent var(--ppal-accent), icon tiles var(--ppal-tile), brand amber var(--ppal-brand),
+ * headings var(--ppal-heading), content bg var(--ppal-bg).
  */
 
 html,
@@ -19,8 +19,8 @@ body.pp-login-simple {
         "Segoe UI", sans-serif;
     color: #e6edf3;
     background:
-        radial-gradient(900px 480px at 50% -10%, rgba(13, 148, 136, .28), rgba(13, 148, 136, 0) 65%),
-        linear-gradient(160deg, #07231f 0%, #0d3b36 58%, #082420 100%);
+        radial-gradient(900px 480px at 50% -10%, rgb(var(--ppal-accent-rgb) / .28), rgb(var(--ppal-accent-rgb) / 0) 65%),
+        linear-gradient(160deg, var(--ppal-sidebar-start) 0%, var(--ppal-sidebar-end) 58%, var(--ppal-deep) 100%);
     background-attachment: fixed;
 }
 
@@ -38,8 +38,8 @@ body.pp-login-simple {
     width: 100%;
     max-width: 420px;
     padding: 38px 36px;
-    background: linear-gradient(180deg, #11463e 0%, #0d3b36 100%);
-    border: 1px solid rgba(153, 246, 228, .16);
+    background: linear-gradient(180deg, var(--ppal-card) 0%, var(--ppal-sidebar-end) 100%);
+    border: 1px solid rgb(var(--ppal-accent-pale-rgb) / .16);
     border-radius: 18px;
     box-shadow:
         0 24px 60px rgba(0, 0, 0, .45),
@@ -62,11 +62,11 @@ body.pp-login-simple {
     width: 43px;
     height: 43px;
     border-radius: 11px;
-    background: #d97706;
+    background: var(--ppal-brand);
     color: #ffffff;
     font-size: 26px;
     font-weight: 800;
-    box-shadow: 0 6px 18px rgba(217, 119, 6, .45);
+    box-shadow: 0 6px 18px rgb(var(--ppal-brand-rgb) / .45);
 }
 
 .pp-login-name {
@@ -77,7 +77,7 @@ body.pp-login-simple {
 }
 
 .pp-login-name strong {
-    color: #f59e0b;
+    color: var(--ppal-brand-bright);
 }
 
 /* Heading */
@@ -95,7 +95,7 @@ body.pp-login-simple {
 
 .pp-login-heading p {
     margin: 0;
-    color: rgba(204, 251, 241, .72);
+    color: rgb(var(--ppal-tile-rgb) / .72);
     font-size: 14px;
 }
 
@@ -111,7 +111,7 @@ body.pp-login-simple {
 .pp-login-fields label {
     display: block;
     margin-bottom: 7px;
-    color: rgba(204, 251, 241, .85);
+    color: rgb(var(--ppal-tile-rgb) / .85);
     font-size: 13px;
     font-weight: 600;
 }
@@ -120,8 +120,8 @@ body.pp-login-simple {
     width: 100%;
     min-height: 45px;
     padding: 10px 13px;
-    background: #07231f;
-    border: 1px solid rgba(153, 246, 228, .22);
+    background: var(--ppal-sidebar-start);
+    border: 1px solid rgb(var(--ppal-accent-pale-rgb) / .22);
     border-radius: 9px;
     color: #f1f5f9;
     box-shadow: none;
@@ -132,17 +132,17 @@ body.pp-login-simple {
 }
 
 .pp-login-fields .form-control:focus {
-    background: #07231f;
-    border-color: #0d9488;
+    background: var(--ppal-sidebar-start);
+    border-color: var(--ppal-accent);
     color: #f1f5f9;
-    box-shadow: 0 0 0 3px rgba(13, 148, 136, .35);
+    box-shadow: 0 0 0 3px rgb(var(--ppal-accent-rgb) / .35);
 }
 
 /* Keep browser autofill dark so saved credentials stay readable */
 .pp-login-fields .form-control:-webkit-autofill,
 .pp-login-fields .form-control:-webkit-autofill:hover,
 .pp-login-fields .form-control:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #07231f inset;
+    -webkit-box-shadow: 0 0 0 1000px var(--ppal-sidebar-start) inset;
     -webkit-text-fill-color: #f1f5f9;
     caret-color: #f1f5f9;
 }
@@ -174,8 +174,8 @@ body.pp-login-simple {
     min-height: 46px;
     margin: 8px 0 0;
     padding: 11px 18px;
-    background: #0d9488;
-    border: 1px solid #0d9488;
+    background: var(--ppal-accent);
+    border: 1px solid var(--ppal-accent);
     border-radius: 9px;
     color: #ffffff;
     font-size: 14px;
@@ -189,16 +189,16 @@ body.pp-login-simple {
 .pp-login-fields input[type="submit"]:hover,
 .pp-login-fields .btn-primary:hover,
 .pp-login-fields .formbutton-success:hover {
-    background: #14b8a6;
-    border-color: #14b8a6;
+    background: var(--ppal-accent-hover);
+    border-color: var(--ppal-accent-hover);
 }
 
 .pp-login-fields button[type="submit"]:active,
 .pp-login-fields input[type="submit"]:active,
 .pp-login-fields .btn-primary:active,
 .pp-login-fields .formbutton-success:active {
-    background: #0f766e;
-    border-color: #0f766e;
+    background: var(--ppal-primary);
+    border-color: var(--ppal-primary);
 }
 
 /* Secondary action (Password lost) — ghost button on the dark card */
@@ -211,9 +211,9 @@ body.pp-login-simple {
     margin: 0;
     padding: 11px 18px;
     background: transparent;
-    border: 1px solid rgba(153, 246, 228, .30);
+    border: 1px solid rgb(var(--ppal-accent-pale-rgb) / .30);
     border-radius: 9px;
-    color: #99f6e4;
+    color: var(--ppal-accent-pale);
     font-size: 14px;
     font-weight: 600;
     text-align: center;
@@ -226,9 +226,9 @@ body.pp-login-simple {
 .pp-login-fields button[type="button"]:hover,
 .pp-login-fields .btn-default:hover,
 .pp-login-fields .formbutton-default:hover {
-    background: rgba(13, 148, 136, .14);
-    border-color: rgba(153, 246, 228, .50);
-    color: #ccfbf1;
+    background: rgb(var(--ppal-accent-rgb) / .14);
+    border-color: rgb(var(--ppal-accent-pale-rgb) / .50);
+    color: var(--ppal-tile);
 }
 
 /* The submit button must stay teal even though it also carries
@@ -237,8 +237,8 @@ body.pp-login-simple {
 .pp-login-fields button[type="submit"].formbutton-default,
 .pp-login-fields input[type="submit"].btn-default,
 .pp-login-fields input[type="submit"].formbutton-default {
-    background: #0d9488;
-    border-color: #0d9488;
+    background: var(--ppal-accent);
+    border-color: var(--ppal-accent);
     color: #ffffff;
 }
 
@@ -246,8 +246,8 @@ body.pp-login-simple {
 .pp-login-fields button[type="submit"].formbutton-default:hover,
 .pp-login-fields input[type="submit"].btn-default:hover,
 .pp-login-fields input[type="submit"].formbutton-default:hover {
-    background: #14b8a6;
-    border-color: #14b8a6;
+    background: var(--ppal-accent-hover);
+    border-color: var(--ppal-accent-hover);
     color: #ffffff;
 }
 
@@ -264,21 +264,21 @@ body.pp-login-simple {
 }
 
 .pp-login-fields .alert-warning {
-    background: rgba(217, 119, 6, .16);
+    background: rgb(var(--ppal-brand-rgb) / .16);
     border: 1px solid rgba(253, 230, 138, .35);
     color: #fde68a;
 }
 
 .pp-login-fields .alert-info,
 .pp-login-fields .alert-success {
-    background: rgba(13, 148, 136, .16);
-    border: 1px solid rgba(153, 246, 228, .35);
-    color: #ccfbf1;
+    background: rgb(var(--ppal-accent-rgb) / .16);
+    border: 1px solid rgb(var(--ppal-accent-pale-rgb) / .35);
+    color: var(--ppal-tile);
 }
 
 /* Links and optional text */
 .pp-login-fields a {
-    color: #5eead4;
+    color: var(--ppal-accent-soft);
     text-decoration: none;
 }
 
@@ -297,7 +297,7 @@ body.pp-login-simple {
     padding: 3px 0;
     background: transparent;
     border: 0;
-    color: #5eead4;
+    color: var(--ppal-accent-soft);
     font-size: 13px;
     font-weight: 600;
     text-align: right;
@@ -308,7 +308,7 @@ body.pp-login-simple {
 .pp-login-custom {
     margin-top: 20px;
     text-align: center;
-    color: rgba(204, 251, 241, .70);
+    color: rgb(var(--ppal-tile-rgb) / .70);
 }
 
 .pp-login-custom:empty {
@@ -318,7 +318,7 @@ body.pp-login-simple {
 .pp-login-footer {
     margin-top: 22px;
     text-align: center;
-    color: rgba(204, 251, 241, .55);
+    color: rgb(var(--ppal-tile-rgb) / .55);
     font-size: 12px;
 }
 
@@ -344,6 +344,6 @@ body.pp-login-simple {
 
 /* Accessibility */
 .pp-login-fields :focus-visible {
-    outline: 2px solid #5eead4;
+    outline: 2px solid var(--ppal-accent-soft);
     outline-offset: 2px;
 }
