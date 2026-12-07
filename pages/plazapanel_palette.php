@@ -24,13 +24,39 @@ if (!$app->auth->is_admin()) {
 
 $pp_is_ajax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest');
 
+//* ISPConfig CSRF tokens are single-use: csrf_token_check()
+//* deletes the token it has just accepted. Every AJAX answer from
+//* this page therefore carries a freshly generated token, and the
+//* page script copies it into all palette forms, so several saves
+//* in a row work from a single page render.
+function pp_pal_ajax_response($payload) {
+	global $app;
+	$pp_fresh = $app->auth->csrf_token_get('plazapanel_palette');
+	$payload['csrf_id'] = $pp_fresh['csrf_id'];
+	$payload['csrf_key'] = $pp_fresh['csrf_key'];
+	header('Content-Type: application/json');
+	echo json_encode($payload);
+	exit;
+}
+
 function pp_pal_saved_response($ajax) {
 	if ($ajax) {
-		header('Content-Type: application/json');
-		echo json_encode(array('ok' => true));
-	} else {
-		header('Location: /sites/plazapanel_palette.php?saved=1');
+		pp_pal_ajax_response(array('ok' => true));
 	}
+	//* Without AJAX the browser is left sitting on this page's
+	//* fragment, which renders without the shell or any theme
+	//* styles. Send it back to the shell instead: the shell loads
+	//* fully themed, with the new palette already applied.
+	header('Location: /index.php');
+	exit;
+}
+
+//* This page is a shell fragment: the interface shell loads it by
+//* AJAX into the content area. A direct (non-AJAX) request renders
+//* the fragment on its own, without the shell or any theme styles,
+//* so send the browser to the shell instead.
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$pp_is_ajax) {
+	header('Location: /index.php');
 	exit;
 }
 
@@ -130,9 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$pp_error = 'Unknown action.';
 	}
 	if ($pp_error !== '' && $pp_is_ajax) {
-		header('Content-Type: application/json');
-		echo json_encode(array('ok' => false, 'error' => $pp_error));
-		exit;
+		pp_pal_ajax_response(array('ok' => false, 'error' => $pp_error));
 	}
 }
 

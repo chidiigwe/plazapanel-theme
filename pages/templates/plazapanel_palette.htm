@@ -38,6 +38,7 @@
     <div class="alert alert-danger"><tmpl_var name="pp_error"></div>
   </tmpl_if>
   <div class="alert alert-success" id="pp-pal-saved" style="display:none">Palette saved. The new colours now apply across the panel.</div>
+  <div class="alert alert-danger" id="pp-pal-error" style="display:none"></div>
 
   <p class="pp-pal-current">
     Current palette: <strong id="pp-current-label"><tmpl_var name="pp_current_label"></strong>
@@ -214,6 +215,8 @@ function ppSyncEditor(tokens) {
 }
 
 function ppShowSaved(form) {
+    var errBox = document.getElementById('pp-pal-error');
+    if (errBox) errBox.style.display = 'none';
     var action = form.querySelector('input[name="pp_palette_action"]').value;
     var label = 'Custom';
     var note = document.getElementById('pp-current-note');
@@ -244,7 +247,79 @@ function ppShowSaved(form) {
     banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-document.addEventListener('DOMContentLoaded', function () {
+// ISPConfig CSRF tokens are single-use: the server consumes the
+// token a save was posted with and returns a fresh one in its JSON
+// answer. Copy that token into every palette form so the next
+// action from this same page render is accepted as well.
+function ppUpdateTokens(data) {
+    if (!data || !data.csrf_id || !data.csrf_key) return;
+    var ids = document.querySelectorAll('.pp-pal-wrap input[name="_csrf_id"]');
+    var keys = document.querySelectorAll('.pp-pal-wrap input[name="_csrf_key"]');
+    for (var i = 0; i < ids.length; i++) ids[i].value = data.csrf_id;
+    for (var j = 0; j < keys.length; j++) keys[j].value = data.csrf_key;
+}
+
+function ppShowError(message) {
+    var saved = document.getElementById('pp-pal-saved');
+    if (saved) saved.style.display = 'none';
+    var box = document.getElementById('pp-pal-error');
+    if (!box) return;
+    box.textContent = message;
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function ppClearInlinePreview() {
+    var style = document.documentElement.style;
+    var names = [];
+    for (var i = 0; i < style.length; i++) {
+        if (style[i].indexOf('--ppal-') === 0) names.push(style[i]);
+    }
+    for (var j = 0; j < names.length; j++) style.removeProperty(names[j]);
+}
+
+// After a save, reload the palette stylesheet from the theme
+// endpoint (cache-busted) so the whole panel re-skins from the
+// stored palette. Swaps are sequenced: only the newest swap may
+// tidy up, so a slow stylesheet can never override a newer one,
+// and once the fresh sheet is in, the inline preview variables
+// come off — the endpoint is the single source of truth.
+var ppCssSwapSeq = 0;
+function ppRefreshPaletteCss() {
+    var links = document.querySelectorAll('link[rel="stylesheet"]');
+    var last = null;
+    for (var i = 0; i < links.length; i++) {
+        var href = links[i].getAttribute('href') || '';
+        if (href.indexOf('plazapanel-palette-css.php') > -1) last = links[i];
+    }
+    if (!last || !last.parentNode) return;
+    var seq = ++ppCssSwapSeq;
+    var fresh = document.createElement('link');
+    fresh.rel = 'stylesheet';
+    fresh.href = (last.getAttribute('href') || '').split('?')[0] + '?pp=' + new Date().getTime() + '-' + seq;
+    fresh.onload = function () {
+        if (seq !== ppCssSwapSeq) {
+            // A newer swap superseded this one; drop this sheet
+            // without touching the current preview.
+            if (fresh.parentNode) fresh.parentNode.removeChild(fresh);
+            return;
+        }
+        var all = document.querySelectorAll('link[rel="stylesheet"]');
+        for (var j = 0; j < all.length; j++) {
+            var h = all[j].getAttribute('href') || '';
+            if (all[j] !== fresh && h.indexOf('plazapanel-palette-css.php') > -1 && all[j].parentNode) {
+                all[j].parentNode.removeChild(all[j]);
+            }
+        }
+        ppClearInlinePreview();
+    };
+    last.parentNode.insertBefore(fresh, last.nextSibling);
+}
+
+function ppPalInit() {
+    var wrap = document.querySelector('.pp-pal-wrap');
+    if (!wrap || wrap.getAttribute('data-pp-init') === '1') return;
+    wrap.setAttribute('data-pp-init', '1');
     var cards = document.querySelectorAll('.pp-pal-card');
     for (var i = 0; i < cards.length; i++) {
         cards[i].addEventListener('click', function (ev) {
@@ -278,10 +353,30 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     if (btn) btn.disabled = false;
-                    if (data && data.ok) { ppShowSaved(form); } else { form.submit(); }
+                    ppUpdateTokens(data);
+                    if (data && data.ok) {
+                        ppShowSaved(form);
+                        ppRefreshPaletteCss();
+                    } else {
+                        ppShowError(data && data.error ? data.error : 'The palette could not be saved. Reload the page and try again.');
+                    }
                 })
-                .catch(function () { if (btn) btn.disabled = false; form.submit(); });
+                .catch(function () {
+                    if (btn) btn.disabled = false;
+                    ppShowError('The palette could not be saved. Reload the page and try again.');
+                });
         });
     }
-});
+}
+
+// The interface shell injects this fragment by AJAX after
+// DOMContentLoaded has already fired, so a listener for that event
+// would never run there. Initialise immediately whenever the
+// document is past the loading state; only a document that is
+// still loading waits for the event.
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ppPalInit);
+} else {
+    ppPalInit();
+}
 </script>
