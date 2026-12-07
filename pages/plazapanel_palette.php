@@ -22,6 +22,18 @@ if (!$app->auth->is_admin()) {
 	$app->error('Administrator permission required.');
 }
 
+$pp_is_ajax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest');
+
+function pp_pal_saved_response($ajax) {
+	if ($ajax) {
+		header('Content-Type: application/json');
+		echo json_encode(array('ok' => true));
+	} else {
+		header('Location: /sites/plazapanel_palette.php?saved=1');
+	}
+	exit;
+}
+
 $pp_data = include __DIR__ . '/../themes/plazapanel/plazapanel-palette-presets.php';
 $pp_token_keys = array_keys($pp_data['tokens']);
 $pp_presets = $pp_data['presets'];
@@ -86,8 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$pp_name,
 				time()
 			);
-			header('Location: /sites/plazapanel_palette.php?saved=1');
-			exit;
+			pp_pal_saved_response($pp_is_ajax);
 		}
 	} elseif ($pp_action === 'custom') {
 		$pp_custom = array();
@@ -110,15 +121,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				json_encode($pp_custom),
 				time()
 			);
-			header('Location: /sites/plazapanel_palette.php?saved=1');
-			exit;
+			pp_pal_saved_response($pp_is_ajax);
 		}
 	} elseif ($pp_action === 'reset') {
 		$app->db->query("DELETE FROM plazapanel_palette WHERE id = 1");
-		header('Location: /sites/plazapanel_palette.php?saved=1');
-		exit;
+		pp_pal_saved_response($pp_is_ajax);
 	} else {
 		$pp_error = 'Unknown action.';
+	}
+	if ($pp_error !== '' && $pp_is_ajax) {
+		header('Content-Type: application/json');
+		echo json_encode(array('ok' => false, 'error' => $pp_error));
+		exit;
 	}
 }
 

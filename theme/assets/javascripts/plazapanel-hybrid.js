@@ -81,7 +81,7 @@
       try { localStorage.setItem("pp-sidebar-collapsed", collapsed ? "1" : "0"); } catch (e) {}
     }
 
-    /* ---- Latest News: collapsed by default ---- */
+    /* ---- Latest News: expanded by default (Chidi, Dec 7) ---- */
     /* v2.2.6 fix: the news <header>s live inside the inner
        <div id="sidebar">, not in the <aside id="pp-sidebar"> this
        script calls `sidebar`. The old code queried ":scope > header"
@@ -116,15 +116,15 @@
       if (navSide.querySelector(".pp-news-toggle")) {
         if (!navSide.classList.contains("pp-news-collapsed") &&
             !navSide.classList.contains("pp-news-expanded")) {
-          navSide.classList.add("pp-news-collapsed");
+          navSide.classList.add("pp-news-expanded");
         }
         return;
       }
-      navSide.classList.add("pp-news-collapsed");
+      navSide.classList.add("pp-news-expanded");
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pp-news-toggle";
-      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-expanded", "true");
       btn.innerHTML = '<span>Latest News</span><span class="pp-news-chevron" aria-hidden="true">&#9656;</span>';
       btn.addEventListener("click", function () {
         var collapsed = navSide.classList.toggle("pp-news-collapsed");

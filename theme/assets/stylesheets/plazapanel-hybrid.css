@@ -2241,3 +2241,16 @@ body.pp-menu-open #pp-mobile-overlay {
 @media (prefers-reduced-motion: reduce) {
   #pp-topnav-desktop-slot #main-navigation > .pp-more-wrap > .pp-more-btn .pp-more-chevron { transition: none !important; }
 }
+
+/* ==========================================================================
+   PP PREVIEW larger dashboard icons (Dec 7, Chidi preview)
+   Slightly bigger module icons + labels on the dashboard.
+   Temporary preview block - remove this block to revert.
+   ========================================================================== */
+#pageContent ul.modules > li .icon,
+#pageContent ul.modules > li [class*="icon-"] { font-size: 46px !important; }
+#pageContent ul.modules > li .title { font-size: 16px !important; }
+#pageContent ul.modules > li { min-height: 180px !important; }
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a > span.fa { width: 52px !important; height: 52px !important; font-size: 24px !important; }
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a { font-size: 15px !important; }
+#pageContent ul.modules.pp-dash-grid > li.pp-quick > a > .pp-quick-title { font-size: 15px !important; }

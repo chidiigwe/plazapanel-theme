@@ -37,10 +37,11 @@
   <tmpl_if name="pp_has_error" value="1">
     <div class="alert alert-danger"><tmpl_var name="pp_error"></div>
   </tmpl_if>
+  <div class="alert alert-success" id="pp-pal-saved" style="display:none">Palette saved. The new colours now apply across the panel.</div>
 
   <p class="pp-pal-current">
-    Current palette: <strong><tmpl_var name="pp_current_label"></strong>
-    <tmpl_if name="pp_is_stored" value="0">(default — no palette stored)</tmpl_if>
+    Current palette: <strong id="pp-current-label"><tmpl_var name="pp_current_label"></strong>
+    <span id="pp-current-note"><tmpl_if name="pp_is_stored" value="0">(default — no palette stored)</tmpl_if></span>
   </p>
 
   <h2>Presets</h2>
@@ -212,6 +213,37 @@ function ppSyncEditor(tokens) {
     });
 }
 
+function ppShowSaved(form) {
+    var action = form.querySelector('input[name="pp_palette_action"]').value;
+    var label = 'Custom';
+    var note = document.getElementById('pp-current-note');
+    if (action === 'preset') {
+        var name = form.querySelector('input[name="preset"]').value;
+        var preset = PP_PALETTE.presets[name];
+        label = preset.label;
+        ppSyncEditor(preset.tokens);
+        ppApplyPreview(preset.tokens, preset.derived);
+        var cards = document.querySelectorAll('.pp-pal-card');
+        for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('selected', cards[i].getAttribute('data-pp-preset') === name);
+        if (note) note.textContent = '';
+    } else if (action === 'reset') {
+        var harbour = PP_PALETTE.presets.harbour;
+        label = harbour.label;
+        ppSyncEditor(harbour.tokens);
+        ppApplyPreview(harbour.tokens, harbour.derived);
+        var cards2 = document.querySelectorAll('.pp-pal-card');
+        for (var j = 0; j < cards2.length; j++) cards2[j].classList.toggle('selected', cards2[j].getAttribute('data-pp-preset') === 'harbour');
+        if (note) note.textContent = '(default \u2014 no palette stored)';
+    } else {
+        ppApplyPreview(ppEditorTokens(), null);
+        if (note) note.textContent = '';
+    }
+    document.getElementById('pp-current-label').textContent = label;
+    var banner = document.getElementById('pp-pal-saved');
+    banner.style.display = 'block';
+    banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     var cards = document.querySelectorAll('.pp-pal-card');
     for (var i = 0; i < cards.length; i++) {
@@ -235,5 +267,21 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
     ppContrastCheck(ppEditorTokens());
+    var palForms = document.querySelectorAll('.pp-pal-wrap form');
+    for (var fi = 0; fi < palForms.length; fi++) {
+        palForms[fi].addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var form = this;
+            var btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (btn) btn.disabled = false;
+                    if (data && data.ok) { ppShowSaved(form); } else { form.submit(); }
+                })
+                .catch(function () { if (btn) btn.disabled = false; form.submit(); });
+        });
+    }
 });
 </script>
